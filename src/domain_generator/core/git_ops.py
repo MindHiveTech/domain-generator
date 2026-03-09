@@ -1,0 +1,222 @@
+"""Git operation helpers."""
+
+import subprocess
+from pathlib import Path
+from typing import Optional
+
+
+class GitError(Exception):
+    """Git operation error."""
+
+    pass
+
+
+def is_git_repo(path: Path | str) -> bool:
+    """Check if a path is a git repository.
+
+    Args:
+        path: Directory path to check
+
+    Returns:
+        True if .git directory exists
+    """
+    return (Path(path) / ".git").is_dir()
+
+
+def git_init(path: Path | str) -> None:
+    """Initialize a git repository.
+
+    Args:
+        path: Directory to initialize
+
+    Raises:
+        GitError: If git init fails
+    """
+    path = Path(path)
+    try:
+        subprocess.run(
+            ["git", "init"],
+            cwd=path,
+            capture_output=True,
+            check=True,
+            text=True,
+        )
+    except subprocess.CalledProcessError as e:
+        raise GitError(f"Failed to init git repo: {e.stderr}") from e
+
+
+def git_clone(url: str, dest: Path | str) -> None:
+    """Clone a git repository.
+
+    Args:
+        url: Repository URL
+        dest: Destination path
+
+    Raises:
+        GitError: If clone fails
+    """
+    dest = Path(dest)
+    try:
+        subprocess.run(
+            ["git", "clone", url, str(dest)],
+            capture_output=True,
+            check=True,
+            text=True,
+        )
+    except subprocess.CalledProcessError as e:
+        raise GitError(f"Failed to clone repository: {e.stderr}") from e
+
+
+def git_fetch(path: Path | str) -> None:
+    """Fetch from remote repository.
+
+    Args:
+        path: Repository path
+
+    Raises:
+        GitError: If fetch fails
+    """
+    path = Path(path)
+    try:
+        subprocess.run(
+            ["git", "fetch"],
+            cwd=path,
+            capture_output=True,
+            check=True,
+            text=True,
+        )
+    except subprocess.CalledProcessError as e:
+        raise GitError(f"Failed to fetch: {e.stderr}") from e
+
+
+def git_pull(path: Path | str) -> None:
+    """Pull from remote repository.
+
+    Args:
+        path: Repository path
+
+    Raises:
+        GitError: If pull fails
+    """
+    path = Path(path)
+    try:
+        subprocess.run(
+            ["git", "pull"],
+            cwd=path,
+            capture_output=True,
+            check=True,
+            text=True,
+        )
+    except subprocess.CalledProcessError as e:
+        raise GitError(f"Failed to pull: {e.stderr}") from e
+
+
+def git_push(path: Path | str) -> None:
+    """Push to remote repository.
+
+    Args:
+        path: Repository path
+
+    Raises:
+        GitError: If push fails
+    """
+    path = Path(path)
+    try:
+        subprocess.run(
+            ["git", "push"],
+            cwd=path,
+            capture_output=True,
+            check=True,
+            text=True,
+        )
+    except subprocess.CalledProcessError as e:
+        raise GitError(f"Failed to push: {e.stderr}") from e
+
+
+def git_status(path: Path | str) -> dict[str, any]:
+    """Get git repository status.
+
+    Args:
+        path: Repository path
+
+    Returns:
+        Dict with status information:
+        - is_clean: bool - True if no uncommitted changes
+        - ahead: int - Commits ahead of remote
+        - behind: int - Commits behind remote
+        - branch: str - Current branch name
+
+    Raises:
+        GitError: If status check fails
+    """
+    path = Path(path)
+    try:
+        # Get current branch
+        branch_result = subprocess.run(
+            ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+            cwd=path,
+            capture_output=True,
+            check=True,
+            text=True,
+        )
+        branch = branch_result.stdout.strip()
+
+        # Check if clean
+        status_result = subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=path,
+            capture_output=True,
+            check=True,
+            text=True,
+        )
+        is_clean = len(status_result.stdout.strip()) == 0
+
+        # Get ahead/behind counts
+        ahead_result = subprocess.run(
+            ["git", "rev-list", "--count", f"{branch}@{{u}}..{branch}"],
+            cwd=path,
+            capture_output=True,
+            text=True,
+        )
+        ahead = int(ahead_result.stdout.strip()) if ahead_result.returncode == 0 else 0
+
+        behind_result = subprocess.run(
+            ["git", "rev-list", "--count", f"{branch}..{branch}@{{u}}"],
+            cwd=path,
+            capture_output=True,
+            text=True,
+        )
+        behind = int(behind_result.stdout.strip()) if behind_result.returncode == 0 else 0
+
+        return {
+            "is_clean": is_clean,
+            "ahead": ahead,
+            "behind": behind,
+            "branch": branch,
+        }
+    except subprocess.CalledProcessError as e:
+        raise GitError(f"Failed to get git status: {e.stderr}") from e
+
+
+def get_remote_url(path: Path | str) -> Optional[str]:
+    """Get remote URL of a git repository.
+
+    Args:
+        path: Repository path
+
+    Returns:
+        Remote URL or None if no remote
+    """
+    path = Path(path)
+    try:
+        result = subprocess.run(
+            ["git", "config", "--get", "remote.origin.url"],
+            cwd=path,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode == 0:
+            return result.stdout.strip()
+    except subprocess.CalledProcessError:
+        pass
+    return None
