@@ -7,7 +7,7 @@ name = "domain-generator"
 version = "0.1.0"
 description = "CLI tool for managing domain workspaces (Obsidian vaults that organize projects, documentation, content, and notes)"
 readme = "README.md"
-license = {text = "MIT"}
+license = "MIT"
 authors = [
     {name = "Domain Generator Contributors"}
 ]

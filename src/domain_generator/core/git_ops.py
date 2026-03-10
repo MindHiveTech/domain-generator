@@ -2,7 +2,7 @@
 
 import subprocess
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional, Union
 
 
 class GitError(Exception):
@@ -11,7 +11,7 @@ class GitError(Exception):
     pass
 
 
-def is_git_repo(path: Path | str) -> bool:
+def is_git_repo(path: Union[Path, str]) -> bool:
     """Check if a path is a git repository.
 
     Args:
@@ -23,7 +23,7 @@ def is_git_repo(path: Path | str) -> bool:
     return (Path(path) / ".git").is_dir()
 
 
-def git_init(path: Path | str) -> None:
+def git_init(path: Union[Path, str]) -> None:
     """Initialize a git repository.
 
     Args:
@@ -45,7 +45,7 @@ def git_init(path: Path | str) -> None:
         raise GitError(f"Failed to init git repo: {e.stderr}") from e
 
 
-def git_clone(url: str, dest: Path | str) -> None:
+def git_clone(url: str, dest: Union[Path, str]) -> None:
     """Clone a git repository.
 
     Args:
@@ -67,7 +67,7 @@ def git_clone(url: str, dest: Path | str) -> None:
         raise GitError(f"Failed to clone repository: {e.stderr}") from e
 
 
-def git_fetch(path: Path | str) -> None:
+def git_fetch(path: Union[Path, str]) -> None:
     """Fetch from remote repository.
 
     Args:
@@ -89,7 +89,7 @@ def git_fetch(path: Path | str) -> None:
         raise GitError(f"Failed to fetch: {e.stderr}") from e
 
 
-def git_pull(path: Path | str) -> None:
+def git_pull(path: Union[Path, str]) -> None:
     """Pull from remote repository.
 
     Args:
@@ -111,7 +111,7 @@ def git_pull(path: Path | str) -> None:
         raise GitError(f"Failed to pull: {e.stderr}") from e
 
 
-def git_push(path: Path | str) -> None:
+def git_push(path: Union[Path, str]) -> None:
     """Push to remote repository.
 
     Args:
@@ -133,7 +133,7 @@ def git_push(path: Path | str) -> None:
         raise GitError(f"Failed to push: {e.stderr}") from e
 
 
-def git_status(path: Path | str) -> dict[str, any]:
+def git_status(path: Union[Path, str]) -> dict[str, Any]:
     """Get git repository status.
 
     Args:
@@ -198,7 +198,7 @@ def git_status(path: Path | str) -> dict[str, any]:
         raise GitError(f"Failed to get git status: {e.stderr}") from e
 
 
-def get_remote_url(path: Path | str) -> Optional[str]:
+def get_remote_url(path: Union[Path, str]) -> Optional[str]:
     """Get remote URL of a git repository.
 
     Args:

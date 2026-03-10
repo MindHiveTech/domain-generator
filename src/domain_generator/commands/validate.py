@@ -1,5 +1,7 @@
 """domain validate command."""
 
+import sys
+
 import click
 from rich.table import Table
 
@@ -50,8 +52,8 @@ def validate() -> None:
         # Check .gitignore content
         gitignore_path = domain_path / ".gitignore"
         if gitignore_path.exists():
-            with open(gitignore_path) as f:
-                content = f.read()
+            with open(gitignore_path) as fh:
+                content = fh.read()
             has_projects_ignore = "projects/*/" in content
             status = "OK" if has_projects_ignore else "MISSING PATTERN"
             style = "green" if has_projects_ignore else "red"
@@ -81,7 +83,7 @@ def validate() -> None:
             warning("Domain validation issues found:")
             for issue in issues:
                 error(f"  - {issue}")
-            raise click.Exit(code=1)
+            sys.exit(1)
 
     except DomainError as e:
         error(f"Domain error: {e}")

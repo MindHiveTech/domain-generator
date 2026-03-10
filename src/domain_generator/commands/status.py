@@ -27,19 +27,19 @@ def status() -> None:
 
         # Domain info panel
         domain_info = f"""
-Name:        {status_info['name']}
-Path:        {status_info['path']}
-Description: {status_info['description']}
-Valid:       {'Yes' if status_info['is_valid'] else 'No'}
+Name:        {status_info["name"]}
+Path:        {status_info["path"]}
+Description: {status_info["description"]}
+Valid:       {"Yes" if status_info["is_valid"] else "No"}
 """
         console.print(Panel(domain_info.strip(), title="Domain Info", border_style="blue"))
 
         # Content stats
         stats = f"""
-Documents: {status_info['docs_count']} files
-Content:   {status_info['content_count']} items
-Notes:     {status_info['notes_count']} items
-Projects:  {status_info['projects_count']} repositories
+Documents: {status_info["docs_count"]} files
+Content:   {status_info["content_count"]} items
+Notes:     {status_info["notes_count"]} items
+Projects:  {status_info["projects_count"]} repositories
 """
         console.print(Panel(stats.strip(), title="Content Stats", border_style="green"))
 

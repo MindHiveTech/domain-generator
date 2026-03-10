@@ -53,7 +53,7 @@ def sync(pull: bool, push: bool, sync_all: bool) -> None:
 
         info(f"Performing '{action}' on {len(projects)} project(s)...")
 
-        results = {
+        results: dict[str, list[str]] = {
             "success": [],
             "failed": [],
         }

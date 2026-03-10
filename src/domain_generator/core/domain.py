@@ -1,7 +1,7 @@
 """Domain class and model."""
 
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional, Union
 
 from domain_generator.core.config import DomainConfig, load_config
 from domain_generator.core.discovery import Project, discover_projects
@@ -17,7 +17,7 @@ class DomainError(Exception):
 class Domain:
     """Represents a domain workspace."""
 
-    def __init__(self, path: Path | str):
+    def __init__(self, path: Union[Path, str]):
         """Initialize Domain.
 
         Args:
@@ -85,8 +85,8 @@ class Domain:
         # Check .gitignore contains projects/*/
         gitignore_path = self.path / ".gitignore"
         if gitignore_path.exists():
-            with open(gitignore_path) as f:
-                content = f.read()
+            with open(gitignore_path) as fh:
+                content = fh.read()
                 if "projects/*/" not in content:
                     issues.append(".gitignore does not contain 'projects/*/'")
 
@@ -102,7 +102,7 @@ class Domain:
 
         return len(issues) == 0, issues
 
-    def status(self) -> dict:
+    def status(self) -> dict[str, Any]:
         """Get domain status information.
 
         Returns:
@@ -112,15 +112,15 @@ class Domain:
         projects = self.projects
 
         # Count files
-        docs_count = len(list((self.path / "docs").glob("*.md"))) if (
-            self.path / "docs"
-        ).exists() else 0
-        content_count = len(list((self.path / "content").glob("*"))) if (
-            self.path / "content"
-        ).exists() else 0
-        notes_count = len(list((self.path / "notes").glob("*"))) if (
-            self.path / "notes"
-        ).exists() else 0
+        docs_count = (
+            len(list((self.path / "docs").glob("*.md"))) if (self.path / "docs").exists() else 0
+        )
+        content_count = (
+            len(list((self.path / "content").glob("*"))) if (self.path / "content").exists() else 0
+        )
+        notes_count = (
+            len(list((self.path / "notes").glob("*"))) if (self.path / "notes").exists() else 0
+        )
 
         return {
             "name": config.name if config else "Unknown",

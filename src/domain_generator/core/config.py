@@ -3,7 +3,7 @@
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional, Union
 
 import yaml
 
@@ -20,9 +20,9 @@ class DomainConfig:
     organization: str = ""
     created: str = ""
     last_updated: str = ""
-    extra_fields: dict = field(default_factory=dict)
+    extra_fields: dict[str, Any] = field(default_factory=dict)
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary, excluding extra_fields."""
         data = asdict(self)
         extra = data.pop("extra_fields")
@@ -30,7 +30,7 @@ class DomainConfig:
         return data
 
 
-def load_config(path: Path | str) -> Optional[DomainConfig]:
+def load_config(path: Union[Path, str]) -> Optional[DomainConfig]:
     """Load and parse domain.yaml.
 
     Args:
@@ -89,7 +89,7 @@ def load_config(path: Path | str) -> Optional[DomainConfig]:
         return None
 
 
-def save_config(path: Path | str, config: DomainConfig) -> bool:
+def save_config(path: Union[Path, str], config: DomainConfig) -> bool:
     """Save domain configuration to domain.yaml.
 
     Args:
@@ -133,7 +133,7 @@ def validate_config(config: DomainConfig) -> tuple[bool, list[str]]:
     return len(errors) == 0, errors
 
 
-def create_default_config(name: str, **kwargs) -> DomainConfig:
+def create_default_config(name: str, **kwargs: str) -> DomainConfig:
     """Create a default domain configuration.
 
     Args:

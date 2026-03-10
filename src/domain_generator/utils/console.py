@@ -1,6 +1,5 @@
 """Rich console output helpers."""
 
-
 from rich.console import Console
 from rich.panel import Panel
 from rich.syntax import Syntax
