@@ -1,139 +1,201 @@
 # Domain Generator
 
-A Click-based Python CLI tool for managing "domains" — Obsidian vaults that organize projects, documentation, content, and notes.
+Stop losing track of scattered repositories, orphaned docs, and disconnected notes. Domain Generator gives you a single workspace that ties your projects, documentation, and knowledge together -- and keeps them in sync.
 
-## Installation
+## The Problem
 
-### From Source (Development)
+Modern development sprawls across dozens of repositories, each with its own docs, its own conventions, and its own context. You end up with:
 
-```bash
-git clone https://github.com/yourusername/domain-generator.git
-cd domain-generator
-pip install -e ".[dev]"
+- **Scattered knowledge** -- decisions live in Slack, docs live in Google Drive, code lives in GitHub
+- **Stale documentation** -- READMEs rot because there's no structure encouraging you to maintain them
+- **No birds-eye view** -- you can't easily see what's ahead, what's behind, or what's changed across projects
+- **Onboarding friction** -- new team members spend days piecing together how things connect
+
+## The Solution
+
+A **domain** is a structured workspace that groups related projects alongside their documentation, plans, research, and notes. Think of it as a mono-repo for context, not code.
+
+```
+my-domain/
+  domain.yaml          # What this domain is about
+  docs/                # Specs, plans, architecture decisions
+  content/             # Research, go-to-market, assets
+  notes/               # Ideas, journals, references
+  projects/            # Your git repositories, all in one place
+    api-server/
+    web-client/
+    shared-lib/
 ```
 
-### From PyPI (Production)
+Each project stays an independent git repo. The domain wraps them with shared context and gives you tools to manage them as a group.
+
+## What You Can Do
+
+**See everything at once.** One command shows which projects have unpushed commits, which are behind their remote, and how much documentation you actually have.
+
+**Keep projects in sync.** Fetch, pull, or push across every project in the domain with a single command. No more tabbing through terminals.
+
+**Validate your structure.** Catch missing docs, broken conventions, and configuration problems before they become real issues.
+
+**Convert what you already have.** Got an existing Obsidian vault or a directory full of projects? Convert it into a domain without moving anything around.
+
+## Getting Started
+
+### Install
 
 ```bash
 pip install domain-generator
 ```
 
-## Usage
-
-### Initialize a New Domain
+Or install from source:
 
 ```bash
-domain init my-domain --description "My Project Domain" --author "Your Name"
+git clone https://github.com/MindHiveTech/domain-generator.git
+cd domain-generator
+pip install -e .
 ```
 
-### Convert Existing Obsidian Vault
+### Create Your First Domain
 
 ```bash
-cd /path/to/vault
-domain convert
+domain init my-domain --description "Platform services" --author "Your Name"
+cd my-domain
 ```
 
-### Add Project to Domain
+This creates a complete workspace with documentation directories, templates, a `.gitignore` configured for multi-repo use, and a `CLAUDE.md` for AI-assisted development.
+
+### Add Projects
 
 ```bash
-domain add-project https://github.com/user/project.git
-# or local path
-domain add-project /path/to/local/project
+# Clone from a remote
+domain add-project https://github.com/your-org/api-server.git
+
+# Or link a local repo
+domain add-project /path/to/existing/repo
 ```
 
-### Discover Projects
-
-```bash
-domain discover
-```
-
-### Sync All Projects
-
-```bash
-# Fetch updates
-domain sync
-
-# Pull all projects
-domain sync --pull
-
-# Push all projects
-domain sync --push
-```
-
-### Check Domain Status
+### See What's Going On
 
 ```bash
 domain status
 ```
 
-### Validate Domain Structure
+```
++------------------------------ Domain Info -------------------------------+
+| Name:        my-domain                                                   |
+| Description: Platform services                                           |
+| Valid:       Yes                                                         |
++--------------------------------------------------------------------------+
++----------------------------- Content Stats ------------------------------+
+| Documents: 3 files                                                       |
+| Projects:  2 repositories                                                |
++--------------------------------------------------------------------------+
+ Projects
++-------------+--------+---------+
+| Name        | Branch | Status  |
++-------------+--------+---------+
+| api-server  | main   | 2 ahead |
+| web-client  | main   | clean   |
++-------------+--------+---------+
+```
+
+### Sync All Projects
+
+```bash
+# Fetch updates from all remotes
+domain sync
+
+# Pull everything
+domain sync --pull
+
+# Push all projects with unpushed commits
+domain sync --push
+```
+
+### Validate Your Domain
 
 ```bash
 domain validate
 ```
 
-## Architecture
-
 ```
-src/domain_generator/
-├── cli.py           # Click CLI entry point
-├── commands/        # Subcommand implementations
-├── core/            # Core domain logic
-└── utils/           # Utilities for console, paths, etc.
+              Validation Results
++------------------------------------------+--------+
+| Check                                    | Status |
++------------------------------------------+--------+
+| Directory: docs                          | OK     |
+| Directory: projects                      | OK     |
+| File: domain.yaml                        | OK     |
+| File: CLAUDE.md                          | OK     |
+| File: .gitignore contains 'projects/*/' | OK     |
+| Config: domain.yaml valid                | OK     |
++------------------------------------------+--------+
+Domain is valid!
 ```
 
-### Key Concepts
+### Convert an Existing Directory
 
-- **Domain**: A directory containing a domain.yaml config, organized with docs/, content/, notes/, and projects/ directories
-- **Project**: A Git repository added to the projects/ directory
-- **Configuration**: domain.yaml stores domain metadata
-- **Template**: Optional template directory for creating new domains
+Already have an Obsidian vault or a directory with projects in it?
+
+```bash
+cd /path/to/existing-directory
+domain convert
+```
+
+This adds the domain structure around your existing files without moving them.
 
 ## Commands
 
-| Command | Description |
+| Command | What it does |
 |---------|-------------|
-| `domain init <name>` | Create a new domain |
-| `domain convert [path]` | Convert directory to domain |
-| `domain add-project <url-or-path>` | Add project to domain |
-| `domain discover` | List all projects in current domain |
-| `domain sync` | Synchronize all projects |
-| `domain status` | Display domain status |
-| `domain validate` | Validate domain structure |
+| `domain init <name>` | Create a new domain workspace |
+| `domain convert` | Turn an existing directory into a domain |
+| `domain add-project <source>` | Add a git repo (URL or local path) |
+| `domain discover` | List all projects and their status |
+| `domain sync` | Fetch, pull, or push across all projects |
+| `domain status` | Show domain overview and project health |
+| `domain validate` | Check structure and configuration |
+
+Every command supports `--help` for full options.
 
 ## Configuration
 
-Domains use a `domain.yaml` file to store metadata:
+Domains are configured with a simple `domain.yaml`:
 
 ```yaml
 name: "My Domain"
-description: "Domain description"
-author: "Author Name"
-organization: "Organization"
-created: "2024-01-01"
-last_updated: "2024-01-01"
+description: "Platform services for the core product"
+author: "Your Name"
+organization: "Your Org"
+created: "2026-03-16"
+last_updated: "2026-03-16"
 ```
+
+See [docs/configuration.md](docs/configuration.md) for the full schema.
+
+## Works With
+
+- **Obsidian** -- domains can include `.obsidian/` config for seamless vault integration
+- **GitHub Actions** -- generated domains include CI workflows for documentation quality
+- **Claude Code** -- every domain includes a `CLAUDE.md` tailored for AI-assisted development
+- **Any git workflow** -- projects stay as independent repos; the domain layer is additive
 
 ## Development
 
-Run tests:
-
 ```bash
+# Install with dev dependencies
+pip install -e ".[dev]"
+
+# Run tests
 pytest
-```
 
-Run tests with coverage:
+# Lint
+ruff check src/ tests/
 
-```bash
-pytest --cov=src/domain_generator
-```
-
-Lint code:
-
-```bash
-ruff check src/
+# Type check
+mypy src/ --strict
 ```
 
 ## License
 
-MIT - See LICENSE file for details
+MIT -- see [LICENSE](LICENSE) for details.
