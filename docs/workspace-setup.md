@@ -53,10 +53,9 @@ keeps the runtime directory present while excluding its contents. Project code
 is ignored through `projects/*/`. Record URLs and restoration commands in
 `projects/README.md`; project discovery itself reads local checkouts.
 
-For vaults that exclude all of `projects/`, add `/projects/` to the vault ignore
-rules and keep the catalog in `docs/projects.md` instead. Recreate the local
-projects directory before validation on a fresh clone. The MindHive vault uses
-this stricter boundary; no files under `projects/` belong in its source control.
+The MindHive vault tracks only `projects/README.md` under `projects/`, using
+`/projects/*` and `!/projects/README.md` in its ignore rules. This retains the
+catalog and directory on a fresh clone while excluding every project checkout.
 
 ## Verify and commit
 
