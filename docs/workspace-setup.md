@@ -11,7 +11,7 @@ Run from the workspace root:
 
 ```bash
 mkdir -p projects
-git clone --branch codex/karpathy-workspace https://github.com/MindHiveTech/domain-generator.git projects/domain-generator
+git clone --branch main https://github.com/MindHiveTech/domain-generator.git projects/domain-generator
 python3 -m venv projects/domain-generator/.venv
 projects/domain-generator/.venv/bin/python -m pip install --upgrade pip
 projects/domain-generator/.venv/bin/python -m pip install -e './projects/domain-generator[dev]'
@@ -20,8 +20,7 @@ projects/domain-generator/.venv/bin/domain validate
 projects/domain-generator/.venv/bin/domain discover
 ```
 
-The branch above contains this change before merge; after merge, clone the default
-branch. Conversion creates missing folders even when metadata already exists.
+Conversion creates missing folders even when metadata already exists.
 It preserves existing files and appends missing Git ignore rules. Resolve invalid
 metadata separately; conversion does not rewrite it. Existing `AGENTS.md` and
 `CLAUDE.md` are retained: link them to `docs/wiki-workflow.md` if needed.
@@ -53,6 +52,11 @@ Directory guides keep empty work areas present in Git. `.domain/.gitignore`
 keeps the runtime directory present while excluding its contents. Project code
 is ignored through `projects/*/`. Record URLs and restoration commands in
 `projects/README.md`; project discovery itself reads local checkouts.
+
+For vaults that exclude all of `projects/`, add `/projects/` to the vault ignore
+rules and keep the catalog in `docs/projects.md` instead. Recreate the local
+projects directory before validation on a fresh clone. The MindHive vault uses
+this stricter boundary; no files under `projects/` belong in its source control.
 
 ## Verify and commit
 
