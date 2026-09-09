@@ -17,6 +17,9 @@ A **domain** is a structured workspace that groups related projects alongside th
 
 ```
 my-domain/
+  raw/                 # Preserved source evidence
+  wiki/                # Maintained Markdown knowledge, index, and log
+  AGENTS.md            # Wiki maintenance entry point
   domain.yaml          # What this domain is about
   docs/                # Specs, plans, architecture decisions
   content/             # Research, go-to-market, assets
@@ -62,7 +65,7 @@ domain init my-domain --description "Platform services" --author "Your Name"
 cd my-domain
 ```
 
-This creates a complete workspace with documentation directories, templates, a `.gitignore` configured for multi-repo use, and a `CLAUDE.md` for AI-assisted development.
+This creates a Markdown wiki by default, alongside the domain directories, a `.gitignore` configured for independent repositories, and agent instructions. Use `--no-wiki` to skip the wiki scaffold. See [the setup process](docs/workspace-setup.md) for the complete workflow.
 
 ### Add Projects
 
@@ -142,7 +145,7 @@ cd /path/to/existing-directory
 domain convert
 ```
 
-This adds the domain structure around your existing files without moving them.
+This repairs missing domain structure even when `domain.yaml` already exists, without replacing existing files. Wiki setup is enabled by default; use `domain convert --no-wiki` to skip it. This flag does not delete an existing wiki.
 
 ## Commands
 
@@ -176,7 +179,7 @@ See [docs/configuration.md](docs/configuration.md) for the full schema.
 ## Works With
 
 - **Obsidian** -- domains can include `.obsidian/` config for seamless vault integration
-- **GitHub Actions** -- generated domains include CI workflows for documentation quality
+- **Git** -- directory guides keep the workspace structure present after cloning
 - **Claude Code** -- every domain includes a `CLAUDE.md` tailored for AI-assisted development
 - **Any git workflow** -- projects stay as independent repos; the domain layer is additive
 
@@ -192,8 +195,6 @@ pytest
 # Lint
 ruff check src/ tests/
 
-# Type check
-mypy src/ --strict
 ```
 
 ## License

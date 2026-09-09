@@ -8,14 +8,17 @@ provides guidelines and instructions for contributing.
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/yourusername/domain-generator.git
+git clone https://github.com/MindHiveTech/domain-generator.git
 cd domain-generator
 ```
 
 2. Install in development mode with dev dependencies:
 
 ```bash
-pip install -e ".[dev]"
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
 ```
 
 This installs the package in editable mode along with pytest, pytest-cov, and ruff.

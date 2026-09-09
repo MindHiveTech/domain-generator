@@ -1,5 +1,14 @@
 # Domain Generator: Process Overview
 
+## Implementation status
+
+For the tested CLI setup, follow [Workspace setup](workspace-setup.md).
+`init` and `convert` use the built-in Python scaffold, enable a wiki by default,
+and preserve existing files during conversion. Cookiecutter execution, generated
+CI workflows, and publishing integrations described below are design context,
+not functionality implemented by the current setup commands.
+
+
 ## Table of Contents
 
 1. [Introduction](#introduction)
