@@ -6,12 +6,19 @@ from typing import Optional
 import click
 
 from domain_generator.core.config import create_default_config, save_config
+from domain_generator.core.scaffold import scaffold_workspace
 from domain_generator.utils.console import error, info, success
 from domain_generator.utils.paths import ensure_dir
 
 
 @click.command()
 @click.argument("name")
+@click.option(
+    "--wiki/--no-wiki",
+    default=True,
+    show_default=True,
+    help="Add a Markdown wiki and source collection.",
+)
 @click.option(
     "--description",
     default="",
@@ -38,6 +45,7 @@ def init(
     author: str,
     organization: str,
     template: Optional[str],
+    wiki: bool,
 ) -> None:
     """Initialize a new domain.
 
@@ -168,6 +176,7 @@ domain status
             f.write(readme_content)
         info("Created README.md")
 
+        scaffold_workspace(domain_path, wiki=wiki)
         success(f"Domain initialized: {domain_path}")
         info(f"Author: {author if author else '(not set)'}")
         info(f"Organization: {organization if organization else '(not set)'}")

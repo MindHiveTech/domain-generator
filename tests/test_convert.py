@@ -43,7 +43,7 @@ def test_convert_already_domain(tmp_domain: Path) -> None:
     result = runner.invoke(cli, ["convert", str(tmp_domain)])
 
     assert result.exit_code == 0
-    assert "already a valid domain" in result.output.lower()
+    assert "converted" in result.output.lower()
 
 
 def test_convert_creates_gitignore(tmp_path: Path) -> None:

@@ -5,17 +5,23 @@ from pathlib import Path
 import click
 
 from domain_generator.core.config import create_default_config, save_config
-from domain_generator.utils.console import error, info, success, warning
+from domain_generator.core.scaffold import scaffold_workspace
+from domain_generator.utils.console import error, info, success
 from domain_generator.utils.paths import (
     ensure_dir,
-    is_domain,
     is_obsidian_vault,
 )
 
 
 @click.command()
 @click.argument("path", default=".", required=False)
-def convert(path: str) -> None:
+@click.option(
+    "--wiki/--no-wiki",
+    default=True,
+    show_default=True,
+    help="Add a Markdown wiki and source collection.",
+)
+def convert(path: str, wiki: bool) -> None:
     """Convert existing directory to a domain.
 
     Converts an empty directory, Obsidian vault, or other directory
@@ -30,10 +36,6 @@ def convert(path: str) -> None:
     if not domain_path.is_dir():
         error(f"Path is not a directory: {domain_path}")
         raise click.Abort()
-
-    if is_domain(domain_path):
-        warning("This is already a valid domain")
-        return
 
     info(f"Converting {domain_path} to a domain...")
 
@@ -123,6 +125,10 @@ Thumbs.db
 """
             with open(gitignore, "w") as f:
                 f.write(gitignore_content)
+
+        scaffold_workspace(domain_path, wiki=wiki)
+        if wiki and (domain_path / "AGENTS.md").exists():
+            info("Wiki workflow: docs/wiki-workflow.md; existing agent instructions preserved")
 
         # Summary
         success(f"Successfully converted to domain: {domain_path}")
