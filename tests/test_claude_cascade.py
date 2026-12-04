@@ -1,9 +1,6 @@
 """Tests for CLAUDE.md cascade generation and validation."""
 
-import subprocess
 from pathlib import Path
-
-import pytest
 
 from domain_generator.core.claude_cascade import (
     generate_group_claude_md,
@@ -13,7 +10,6 @@ from domain_generator.core.claude_cascade import (
     resolve_cascade,
     validate_claude_cascade,
 )
-from domain_generator.utils.paths import ensure_dir
 
 
 class TestGenerateClaudeMd:

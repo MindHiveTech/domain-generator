@@ -84,7 +84,7 @@ def ingest(source: str, source_type: str | None, create_wiki_page: bool) -> None
     log_path = domain_path / "log.md"
     if log_path.exists():
         now = datetime.now().strftime("%Y-%m-%d %H:%M")
-        entry = f"\n## [{now}] ingest | Ingested {source_path.name} to {schema.ingest_dir}/{source_type}/\n"
+        entry = f"\n## [{now}] ingest | Ingested {source_path.name} to {schema.ingest_dir}/{source_type}/\n"  # noqa: E501
         with open(log_path, "a") as f:
             f.write(entry)
 
@@ -102,10 +102,14 @@ def ingest(source: str, source_type: str | None, create_wiki_page: bool) -> None
 def _detect_type(source_path: Path, schema) -> str:
     """Auto-detect source type from file extension."""
     ext = source_path.suffix.lower()
-    return schema.ingest_extension_map.get(ext, schema.ingest_valid_types[0] if schema.ingest_valid_types else "articles")
+    return schema.ingest_extension_map.get(
+        ext, schema.ingest_valid_types[0] if schema.ingest_valid_types else "articles"
+    )
 
 
-def _create_wiki_placeholder(domain_path: Path, source_path: Path, source_type: str, schema) -> None:
+def _create_wiki_placeholder(
+    domain_path: Path, source_path: Path, source_type: str, schema
+) -> None:
     """Create a placeholder wiki page for an ingested source."""
     today = datetime.now().strftime("%Y-%m-%d")
     page_name = source_path.stem

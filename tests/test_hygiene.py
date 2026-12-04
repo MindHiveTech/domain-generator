@@ -13,7 +13,10 @@ from domain_generator.core.hygiene import audit, load_hygiene_config, plan_tidy
 def _git(path: Path, *args: str) -> str:
     return subprocess.run(
         ["git", "-c", "user.name=T", "-c", "user.email=t@example.invalid", *args],
-        cwd=path, check=True, capture_output=True, text=True,
+        cwd=path,
+        check=True,
+        capture_output=True,
+        text=True,
     ).stdout
 
 

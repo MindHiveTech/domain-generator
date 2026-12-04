@@ -23,7 +23,7 @@ class ArchetypeSchema:
     # Directory structure
     dirs: tuple[str, ...]
     subdirs: dict[str, tuple[str, ...]] = field(default_factory=dict)
-    required_files: tuple[str, ...]  = field(default_factory=tuple)
+    required_files: tuple[str, ...] = field(default_factory=tuple)
     gitignore_patterns: tuple[str, ...] = field(default_factory=tuple)
 
     # Capability flags (gate which commands are available)
@@ -65,10 +65,17 @@ KB_SCHEMA = ArchetypeSchema(
     name="kb",
     display_name="Knowledge Base",
     description="LLM knowledge base with raw sources, wiki, content, specs, and standards",
-
     dirs=("raw", "wiki", "content", "specs", "standards", "projects", "output"),
     subdirs={
-        "raw": ("articles", "papers", "repo-snapshots", "transcripts", "rfps", "datasets", "assets"),
+        "raw": (
+            "articles",
+            "papers",
+            "repo-snapshots",
+            "transcripts",
+            "rfps",
+            "datasets",
+            "assets",
+        ),
         "wiki": ("concepts", "entities", "comparisons", "syntheses", "solutions", "glossary"),
         "content": ("blog-drafts", "social", "presentations", "case-studies", "thought-leadership"),
         "specs": ("templates", "active", "approved", "archive"),
@@ -77,32 +84,47 @@ KB_SCHEMA = ArchetypeSchema(
     },
     required_files=("domain.yaml", "CLAUDE.md", "STANDARDS.md", "index.md", "log.md", ".gitignore"),
     gitignore_patterns=("projects/*/", "output/"),
-
     has_standards=True,
     has_wiki=True,
     has_ingest=True,
     has_specs=True,
     has_log=True,
     has_index=True,
-
     ingest_dir="raw",
     ingest_valid_types=(
-        "articles", "papers", "repo-snapshots", "transcripts",
-        "rfps", "datasets", "assets",
+        "articles",
+        "papers",
+        "repo-snapshots",
+        "transcripts",
+        "rfps",
+        "datasets",
+        "assets",
     ),
     ingest_extension_map={
-        ".md": "articles", ".txt": "articles", ".html": "articles",
-        ".pdf": "papers", ".tex": "papers",
-        ".csv": "datasets", ".json": "datasets", ".jsonl": "datasets",
-        ".tsv": "datasets", ".xml": "datasets", ".yaml": "datasets", ".yml": "datasets",
-        ".png": "assets", ".jpg": "assets", ".jpeg": "assets",
-        ".gif": "assets", ".svg": "assets", ".webp": "assets",
-        ".mp3": "assets", ".mp4": "assets", ".wav": "assets",
+        ".md": "articles",
+        ".txt": "articles",
+        ".html": "articles",
+        ".pdf": "papers",
+        ".tex": "papers",
+        ".csv": "datasets",
+        ".json": "datasets",
+        ".jsonl": "datasets",
+        ".tsv": "datasets",
+        ".xml": "datasets",
+        ".yaml": "datasets",
+        ".yml": "datasets",
+        ".png": "assets",
+        ".jpg": "assets",
+        ".jpeg": "assets",
+        ".gif": "assets",
+        ".svg": "assets",
+        ".webp": "assets",
+        ".mp3": "assets",
+        ".mp4": "assets",
+        ".wav": "assets",
     },
-
     index_scan_dir="wiki",
     index_file="index.md",
-
     status_metrics=(
         ("Raw sources", "raw", "*.md"),
         ("Wiki pages", "wiki", "*.md"),
@@ -110,9 +132,7 @@ KB_SCHEMA = ArchetypeSchema(
         ("Specs", "specs/active;specs/approved", "*.md"),
         ("Standards", "standards/global", "*.md"),
     ),
-
     log_categories=("ingest", "query", "feedback", "content", "spec", "maintenance"),
-
     standards_root_file="STANDARDS.md",
     standards_global_dir="standards/global",
     standards_overrides_dir="standards/overrides",
@@ -200,7 +220,6 @@ CRM_SCHEMA = ArchetypeSchema(
     name="crm",
     display_name="CRM",
     description="Sales CRM with pipeline stages, contacts, interactions, and playbooks",
-
     dirs=("pipeline", "contacts", "interactions", "playbooks", "reports", "templates", "projects"),
     subdirs={
         "pipeline": ("prospecting", "qualification", "proposal", "negotiation", "closed"),
@@ -208,7 +227,6 @@ CRM_SCHEMA = ArchetypeSchema(
     },
     required_files=("domain.yaml", "CLAUDE.md", "log.md", ".gitignore"),
     gitignore_patterns=("projects/*/",),
-
     has_standards=False,
     has_wiki=False,
     has_ingest=False,
@@ -216,7 +234,6 @@ CRM_SCHEMA = ArchetypeSchema(
     has_log=True,
     has_index=False,
     has_pipeline=True,
-
     status_metrics=(
         ("Pipeline deals", "pipeline", "*.md"),
         ("Companies", "contacts/companies", "*.md"),
@@ -226,8 +243,17 @@ CRM_SCHEMA = ArchetypeSchema(
         ("Reports", "reports", "*.md"),
         ("Templates", "templates", "*.md"),
     ),
-
-    log_categories=("deal", "meeting", "call", "email", "note", "proposal", "contact", "task", "maintenance"),
+    log_categories=(
+        "deal",
+        "meeting",
+        "call",
+        "email",
+        "note",
+        "proposal",
+        "contact",
+        "task",
+        "maintenance",
+    ),
 )
 
 
@@ -238,7 +264,6 @@ META_SCHEMA = ArchetypeSchema(
         "Aggregating vault that mounts other isolated domains, links into them one-way, "
         "and keeps its own wiki for cross-domain synthesis"
     ),
-
     dirs=("domains", "atlas", "raw", "wiki", "syntheses", "projects", "output", "inbox"),
     subdirs={
         "raw": ("articles", "papers", "transcripts", "programs", "datasets", "assets"),
@@ -247,34 +272,48 @@ META_SCHEMA = ArchetypeSchema(
         "output": ("reports",),
     },
     required_files=(
-        "domain.yaml", "domains.yaml", "CLAUDE.md", "AGENTS.md",
-        "index.md", "log.md", ".gitignore",
+        "domain.yaml",
+        "domains.yaml",
+        "CLAUDE.md",
+        "AGENTS.md",
+        "index.md",
+        "log.md",
+        ".gitignore",
     ),
     # A mount is a symlink, which git treats as a file: "domains/*/" would not ignore it.
     gitignore_patterns=("projects/*/", "domains/*", "output/"),
-
     has_standards=False,
     has_wiki=True,
     has_ingest=True,
     has_specs=False,
     has_log=True,
     has_index=True,
-
     ingest_dir="raw",
     ingest_valid_types=("articles", "papers", "transcripts", "programs", "datasets", "assets"),
     ingest_extension_map={
-        ".md": "articles", ".txt": "articles", ".html": "articles",
-        ".pdf": "papers", ".tex": "papers",
-        ".csv": "datasets", ".json": "datasets", ".jsonl": "datasets",
-        ".tsv": "datasets", ".yaml": "datasets", ".yml": "datasets",
-        ".png": "assets", ".jpg": "assets", ".jpeg": "assets",
-        ".gif": "assets", ".svg": "assets", ".webp": "assets",
-        ".mp3": "assets", ".mp4": "assets", ".wav": "assets",
+        ".md": "articles",
+        ".txt": "articles",
+        ".html": "articles",
+        ".pdf": "papers",
+        ".tex": "papers",
+        ".csv": "datasets",
+        ".json": "datasets",
+        ".jsonl": "datasets",
+        ".tsv": "datasets",
+        ".yaml": "datasets",
+        ".yml": "datasets",
+        ".png": "assets",
+        ".jpg": "assets",
+        ".jpeg": "assets",
+        ".gif": "assets",
+        ".svg": "assets",
+        ".webp": "assets",
+        ".mp3": "assets",
+        ".mp4": "assets",
+        ".wav": "assets",
     },
-
     index_scan_dir="wiki",
     index_file="index.md",
-
     status_metrics=(
         ("Domain portals", "atlas", "*.md"),
         ("Raw sources", "raw", "*.md"),
@@ -282,7 +321,6 @@ META_SCHEMA = ArchetypeSchema(
         ("Syntheses", "syntheses", "*.md"),
         ("Inbox", "inbox", "*.md"),
     ),
-
     log_categories=("ingest", "query", "synthesis", "review", "domain", "maintenance"),
 )
 

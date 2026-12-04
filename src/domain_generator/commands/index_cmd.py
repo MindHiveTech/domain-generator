@@ -4,11 +4,10 @@ from datetime import datetime
 from pathlib import Path
 
 import click
-import yaml
 
 from domain_generator.core.archetype import load_archetype_for_vault
 from domain_generator.core.versioning import is_v2_vault
-from domain_generator.utils.console import error, info, success, warning
+from domain_generator.utils.console import error, info, success
 from domain_generator.utils.paths import find_domain_root
 
 
@@ -73,7 +72,9 @@ def index_cmd(rebuild: bool) -> None:
         return
 
     # Write index
-    _write_index(index_path, pages if rebuild else None, new_pages if not rebuild else None, domain_path.name)
+    _write_index(
+        index_path, pages if rebuild else None, new_pages if not rebuild else None, domain_path.name
+    )
 
     if rebuild:
         success(f"Index rebuilt: {len(pages)} page(s)")
@@ -108,6 +109,7 @@ def _scan_wiki_pages(wiki_dir: Path, vault_root: Path) -> list[dict]:
                 page["tags"] = frontmatter.get("tags", [])
         except Exception as exc:
             import logging
+
             logging.getLogger(__name__).warning(
                 "Failed to read frontmatter from %s: %s", md_file, exc
             )
@@ -120,6 +122,7 @@ def _scan_wiki_pages(wiki_dir: Path, vault_root: Path) -> list[dict]:
 def _extract_frontmatter(content: str) -> dict | None:
     """Extract YAML frontmatter from markdown content."""
     from domain_generator.core.frontmatter import extract_frontmatter
+
     return extract_frontmatter(content)
 
 

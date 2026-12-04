@@ -18,6 +18,7 @@ def test_add_group_basic(tmp_vault: Path):
     runner = CliRunner()
 
     import os
+
     old_cwd = os.getcwd()
     try:
         os.chdir(tmp_vault)
@@ -37,14 +38,21 @@ def test_add_group_with_metadata(tmp_vault: Path):
     runner = CliRunner()
 
     import os
+
     old_cwd = os.getcwd()
     try:
         os.chdir(tmp_vault)
-        result = runner.invoke(cli, [
-            "add-group", "detection",
-            "--description", "Detection tools",
-            "--technology", "Python",
-        ])
+        result = runner.invoke(
+            cli,
+            [
+                "add-group",
+                "detection",
+                "--description",
+                "Detection tools",
+                "--technology",
+                "Python",
+            ],
+        )
 
         assert result.exit_code == 0, result.output
         assert "Detection tools" in result.output
@@ -60,6 +68,7 @@ def test_add_group_already_exists(tmp_vault: Path):
     runner = CliRunner()
 
     import os
+
     old_cwd = os.getcwd()
     try:
         os.chdir(tmp_vault)
@@ -78,6 +87,7 @@ def test_add_group_requires_v2(tmp_domain: Path):
     runner = CliRunner()
 
     import os
+
     old_cwd = os.getcwd()
     try:
         os.chdir(tmp_domain)
@@ -92,6 +102,7 @@ def test_add_group_not_in_domain(tmp_path: Path):
     runner = CliRunner()
 
     import os
+
     old_cwd = os.getcwd()
     try:
         os.chdir(tmp_path)

@@ -8,7 +8,7 @@ import click
 
 from domain_generator.core.git_ops import is_git_repo
 from domain_generator.core.versioning import is_v2_vault
-from domain_generator.utils.console import error, info, success, warning
+from domain_generator.utils.console import error, info, success
 from domain_generator.utils.paths import find_domain_root
 
 

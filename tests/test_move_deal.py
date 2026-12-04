@@ -27,8 +27,9 @@ def test_move_deal_help():
 
 def test_move_deal_basic(tmp_crm_vault: Path):
     """Move a deal from prospecting to qualification."""
-    _create_deal(tmp_crm_vault, "prospecting", "acme",
-        'title: "Acme Deal"\nstage: prospecting\nvalue: 50000')
+    _create_deal(
+        tmp_crm_vault, "prospecting", "acme", 'title: "Acme Deal"\nstage: prospecting\nvalue: 50000'
+    )
 
     runner = CliRunner()
     old_cwd = os.getcwd()
@@ -46,8 +47,7 @@ def test_move_deal_basic(tmp_crm_vault: Path):
 
 def test_move_deal_updates_frontmatter(tmp_crm_vault: Path):
     """Frontmatter stage field is updated."""
-    _create_deal(tmp_crm_vault, "prospecting", "beta",
-        'title: "Beta Deal"\nstage: prospecting')
+    _create_deal(tmp_crm_vault, "prospecting", "beta", 'title: "Beta Deal"\nstage: prospecting')
 
     runner = CliRunner()
     old_cwd = os.getcwd()

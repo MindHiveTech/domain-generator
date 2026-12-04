@@ -119,10 +119,9 @@ def _resolve_source(url_or_path: str) -> dict[str, str]:
 
     # GitHub shorthand: org/repo (exactly one slash, no path-like prefixes)
     # Must not start with . / ~ or contain multiple slashes
-    if (
-        re.match(r"^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*/[a-zA-Z0-9_.-]+$", url_or_path)
-        and not url_or_path.startswith((".", "/", "~"))
-    ):
+    if re.match(
+        r"^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*/[a-zA-Z0-9_.-]+$", url_or_path
+    ) and not url_or_path.startswith((".", "/", "~")):
         github_url = f"https://github.com/{url_or_path}.git"
         return {"type": "url", "url": github_url}
 
@@ -251,9 +250,7 @@ def _scaffold_project(
         # For Node scaffold, create src/ and tests/ directories
         elif scaffold_type == "node":
             ensure_dir(project_path / "src")
-            (project_path / "src" / "index.js").write_text(
-                "// Entry point\n"
-            )
+            (project_path / "src" / "index.js").write_text("// Entry point\n")
             ensure_dir(project_path / "tests")
 
         # Initialize git

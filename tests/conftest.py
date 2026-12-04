@@ -216,10 +216,10 @@ def tmp_crm_vault(tmp_path: Path) -> Path:
 
     # Create domain.yaml with archetype: crm
     from domain_generator.core.vault_config import (
-        VaultConfig,
-        save_vault_config,
         AuthorConfig,
+        save_vault_config,
     )
+
     config = VaultConfig(
         name="Test CRM",
         schema_version="2",

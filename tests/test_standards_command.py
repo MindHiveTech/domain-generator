@@ -6,7 +6,6 @@ from pathlib import Path
 from click.testing import CliRunner
 
 from domain_generator.cli import cli
-from domain_generator.utils.paths import ensure_dir
 
 
 def test_standards_help():

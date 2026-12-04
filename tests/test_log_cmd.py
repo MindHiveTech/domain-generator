@@ -117,6 +117,7 @@ def test_log_timestamp_format(tmp_vault: Path):
         log_content = (tmp_vault / "log.md").read_text()
         # Should contain pattern like [2026-04-13 14:30]
         import re
+
         assert re.search(r"\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}\]", log_content)
     finally:
         os.chdir(old_cwd)

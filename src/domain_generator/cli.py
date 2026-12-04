@@ -7,9 +7,8 @@ from domain_generator.commands.add_group import add_group
 from domain_generator.commands.add_project import add_project
 from domain_generator.commands.audit import audit_cmd, tidy_cmd
 from domain_generator.commands.convert import convert
-from domain_generator.commands.import_all import import_all
-from domain_generator.commands.move_project import move_project
 from domain_generator.commands.discover import discover
+from domain_generator.commands.import_all import import_all
 from domain_generator.commands.index_cmd import index_cmd
 from domain_generator.commands.ingest import ingest
 from domain_generator.commands.init import init
@@ -18,6 +17,7 @@ from domain_generator.commands.log_cmd import log_cmd
 from domain_generator.commands.meta import meta
 from domain_generator.commands.migrate import migrate
 from domain_generator.commands.move_deal import move_deal
+from domain_generator.commands.move_project import move_project
 from domain_generator.commands.pipeline import pipeline
 from domain_generator.commands.spec import spec
 from domain_generator.commands.standards import standards

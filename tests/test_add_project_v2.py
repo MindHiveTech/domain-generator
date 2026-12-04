@@ -6,7 +6,6 @@ from pathlib import Path
 from click.testing import CliRunner
 
 from domain_generator.cli import cli
-from domain_generator.utils.paths import ensure_dir
 
 
 class TestAddProjectWithGroup:
@@ -23,9 +22,15 @@ class TestAddProjectWithGroup:
         old_cwd = os.getcwd()
         try:
             os.chdir(tmp_vault)
-            result = runner.invoke(cli, [
-                "add-project", str(tmp_git_repo), "--group", "edge-ai",
-            ])
+            result = runner.invoke(
+                cli,
+                [
+                    "add-project",
+                    str(tmp_git_repo),
+                    "--group",
+                    "edge-ai",
+                ],
+            )
 
             assert result.exit_code == 0, result.output
             assert "Added project" in result.output
@@ -43,9 +48,15 @@ class TestAddProjectWithGroup:
         old_cwd = os.getcwd()
         try:
             os.chdir(tmp_vault)
-            result = runner.invoke(cli, [
-                "add-project", str(tmp_git_repo), "--group", "nonexistent",
-            ])
+            result = runner.invoke(
+                cli,
+                [
+                    "add-project",
+                    str(tmp_git_repo),
+                    "--group",
+                    "nonexistent",
+                ],
+            )
 
             assert result.exit_code != 0
             assert "does not exist" in result.output.lower()
@@ -58,9 +69,13 @@ class TestAddProjectWithGroup:
         old_cwd = os.getcwd()
         try:
             os.chdir(tmp_vault)
-            result = runner.invoke(cli, [
-                "add-project", str(tmp_git_repo),
-            ])
+            result = runner.invoke(
+                cli,
+                [
+                    "add-project",
+                    str(tmp_git_repo),
+                ],
+            )
 
             assert result.exit_code == 0, result.output
             # CLAUDE.md should be created in the project (via symlink target check)
@@ -78,9 +93,15 @@ class TestAddProjectWithTemplate:
         old_cwd = os.getcwd()
         try:
             os.chdir(tmp_vault)
-            result = runner.invoke(cli, [
-                "add-project", "my-py-app", "--template", "python",
-            ])
+            result = runner.invoke(
+                cli,
+                [
+                    "add-project",
+                    "my-py-app",
+                    "--template",
+                    "python",
+                ],
+            )
 
             assert result.exit_code == 0, result.output
             assert "Scaffolded" in result.output
@@ -100,9 +121,15 @@ class TestAddProjectWithTemplate:
         old_cwd = os.getcwd()
         try:
             os.chdir(tmp_vault)
-            result = runner.invoke(cli, [
-                "add-project", "my-node-app", "--template", "node",
-            ])
+            result = runner.invoke(
+                cli,
+                [
+                    "add-project",
+                    "my-node-app",
+                    "--template",
+                    "node",
+                ],
+            )
 
             assert result.exit_code == 0, result.output
             assert "Scaffolded" in result.output
@@ -121,9 +148,15 @@ class TestAddProjectWithTemplate:
         old_cwd = os.getcwd()
         try:
             os.chdir(tmp_vault)
-            result = runner.invoke(cli, [
-                "add-project", "my-project", "--template", "generic",
-            ])
+            result = runner.invoke(
+                cli,
+                [
+                    "add-project",
+                    "my-project",
+                    "--template",
+                    "generic",
+                ],
+            )
 
             assert result.exit_code == 0, result.output
             project_path = tmp_vault / "projects" / "my-project"
@@ -144,9 +177,17 @@ class TestAddProjectWithTemplate:
         old_cwd = os.getcwd()
         try:
             os.chdir(tmp_vault)
-            result = runner.invoke(cli, [
-                "add-project", "detector", "--template", "python", "--group", "edge-ai",
-            ])
+            result = runner.invoke(
+                cli,
+                [
+                    "add-project",
+                    "detector",
+                    "--template",
+                    "python",
+                    "--group",
+                    "edge-ai",
+                ],
+            )
 
             assert result.exit_code == 0, result.output
             assert (group_dir / "detector" / "pyproject.toml").exists()
@@ -161,9 +202,15 @@ class TestAddProjectWithTemplate:
         old_cwd = os.getcwd()
         try:
             os.chdir(tmp_vault)
-            result = runner.invoke(cli, [
-                "add-project", "existing", "--template", "python",
-            ])
+            result = runner.invoke(
+                cli,
+                [
+                    "add-project",
+                    "existing",
+                    "--template",
+                    "python",
+                ],
+            )
 
             assert result.exit_code != 0
             assert "already exists" in result.output.lower()

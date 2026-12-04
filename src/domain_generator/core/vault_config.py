@@ -33,9 +33,7 @@ class FrontmatterConfig:
     required_fields: list[str] = field(
         default_factory=lambda: ["title", "tags", "created", "updated", "tldr"]
     )
-    optional_fields: list[str] = field(
-        default_factory=lambda: ["sources", "repos", "confidence"]
-    )
+    optional_fields: list[str] = field(default_factory=lambda: ["sources", "repos", "confidence"])
 
 
 @dataclass

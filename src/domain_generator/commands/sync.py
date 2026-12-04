@@ -75,8 +75,7 @@ def sync(pull: bool, push: bool, sync_all: bool) -> None:
                         status = git_status(project.path)
                         if status["ahead"] > 0 or status["behind"] > 0:
                             results["success"].append(
-                                f"{label} (ahead: {status['ahead']}, "
-                                f"behind: {status['behind']})"
+                                f"{label} (ahead: {status['ahead']}, behind: {status['behind']})"
                             )
                         else:
                             results["success"].append(f"{label} (up to date)")

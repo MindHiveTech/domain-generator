@@ -9,7 +9,9 @@ from click.testing import CliRunner
 from domain_generator.cli import cli
 
 
-def _write_wiki_page(vault: Path, section: str, name: str, frontmatter: str, body: str = "") -> Path:
+def _write_wiki_page(
+    vault: Path, section: str, name: str, frontmatter: str, body: str = ""
+) -> Path:
     page = vault / "wiki" / section / f"{name}.md"
     page.parent.mkdir(parents=True, exist_ok=True)
     page.write_text(f"---\n{frontmatter}\n---\n\n{body}")
@@ -25,9 +27,13 @@ def test_lint_help():
 
 def test_lint_clean_vault(tmp_vault: Path):
     """No issues on well-formed page."""
-    _write_wiki_page(tmp_vault, "concepts", "good-page",
+    _write_wiki_page(
+        tmp_vault,
+        "concepts",
+        "good-page",
         'title: "Good Page"\ntags: [test]\nsources:\n  - "[[raw/articles/source.md]]"\n'
-        f'created: 2026-01-01\nupdated: {date.today().isoformat()}\ntldr: "A good summary"')
+        f'created: 2026-01-01\nupdated: {date.today().isoformat()}\ntldr: "A good summary"',
+    )
 
     runner = CliRunner()
     old_cwd = os.getcwd()
@@ -58,8 +64,9 @@ def test_lint_missing_frontmatter(tmp_vault: Path):
 
 def test_lint_missing_field(tmp_vault: Path):
     """Detects page missing required fields."""
-    _write_wiki_page(tmp_vault, "concepts", "incomplete",
-        'title: "Incomplete"\ntags: [test]')  # missing created, updated, tldr
+    _write_wiki_page(
+        tmp_vault, "concepts", "incomplete", 'title: "Incomplete"\ntags: [test]'
+    )  # missing created, updated, tldr
 
     runner = CliRunner()
     old_cwd = os.getcwd()
@@ -73,8 +80,12 @@ def test_lint_missing_field(tmp_vault: Path):
 
 def test_lint_empty_tldr(tmp_vault: Path):
     """Detects empty tldr."""
-    _write_wiki_page(tmp_vault, "concepts", "empty-tldr",
-        'title: "Empty TLDR"\ntags: [test]\ncreated: 2026-01-01\nupdated: 2026-04-13\ntldr: ""')
+    _write_wiki_page(
+        tmp_vault,
+        "concepts",
+        "empty-tldr",
+        'title: "Empty TLDR"\ntags: [test]\ncreated: 2026-01-01\nupdated: 2026-04-13\ntldr: ""',
+    )
 
     runner = CliRunner()
     old_cwd = os.getcwd()
@@ -88,8 +99,12 @@ def test_lint_empty_tldr(tmp_vault: Path):
 
 def test_lint_unsourced(tmp_vault: Path):
     """Detects page with no sources."""
-    _write_wiki_page(tmp_vault, "concepts", "unsourced",
-        'title: "No Sources"\ntags: [test]\ncreated: 2026-01-01\nupdated: 2026-04-13\ntldr: "Has summary"\nsources: []')
+    _write_wiki_page(
+        tmp_vault,
+        "concepts",
+        "unsourced",
+        'title: "No Sources"\ntags: [test]\ncreated: 2026-01-01\nupdated: 2026-04-13\ntldr: "Has summary"\nsources: []',  # noqa: E501
+    )
 
     runner = CliRunner()
     old_cwd = os.getcwd()
@@ -103,9 +118,13 @@ def test_lint_unsourced(tmp_vault: Path):
 
 def test_lint_stale(tmp_vault: Path):
     """Detects stale page."""
-    _write_wiki_page(tmp_vault, "concepts", "stale-page",
+    _write_wiki_page(
+        tmp_vault,
+        "concepts",
+        "stale-page",
         'title: "Stale"\ntags: [test]\nsources:\n  - "[[raw/articles/x.md]]"\n'
-        'created: 2020-01-01\nupdated: 2020-01-01\ntldr: "Old"')
+        'created: 2020-01-01\nupdated: 2020-01-01\ntldr: "Old"',
+    )
 
     runner = CliRunner()
     old_cwd = os.getcwd()

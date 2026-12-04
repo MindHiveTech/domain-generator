@@ -4,8 +4,8 @@ from pathlib import Path
 
 import click
 
-from domain_generator.core.config import create_default_config, save_config
 from domain_generator.core.archetype import load_archetype_for_vault
+from domain_generator.core.config import create_default_config, save_config
 from domain_generator.core.scaffold import scaffold_workspace
 from domain_generator.core.vault_config import create_default_vault_config, save_vault_config
 from domain_generator.core.versioning import detect_format
@@ -140,23 +140,18 @@ def _convert_to_v2(domain_path: Path) -> None:
         # Create index.md
         index_md = domain_path / "index.md"
         if not index_md.exists():
-            index_md.write_text(
-                f"# Index - {domain_path.name}\n\nContent catalog.\n"
-            )
+            index_md.write_text(f"# Index - {domain_path.name}\n\nContent catalog.\n")
 
         # Create log.md
         log_md = domain_path / "log.md"
         if not log_md.exists():
-            log_md.write_text(
-                f"# Log - {domain_path.name}\n\nOperation log.\n"
-            )
+            log_md.write_text(f"# Log - {domain_path.name}\n\nOperation log.\n")
 
         # Create projects/CLAUDE.md
         projects_claude = domain_path / "projects" / "CLAUDE.md"
         if not projects_claude.exists():
             projects_claude.write_text(
-                f"# Projects - {domain_path.name}\n\n"
-                "Projects-level agent context.\n"
+                f"# Projects - {domain_path.name}\n\nProjects-level agent context.\n"
             )
 
         # Update .gitignore
@@ -232,8 +227,7 @@ def _convert_to_v1(domain_path: Path, *, wiki: bool = True) -> None:
         else:
             info("Creating .gitignore")
             gitignore.write_text(
-                ".domain/\nprojects/*/\n__pycache__/\n*.py[cod]\n"
-                ".vscode/\n.idea/\n.DS_Store\n"
+                ".domain/\nprojects/*/\n__pycache__/\n*.py[cod]\n.vscode/\n.idea/\n.DS_Store\n"
             )
 
         scaffold_workspace(domain_path, wiki=wiki)

@@ -84,15 +84,10 @@ def get_claude_template_path(template_name: str, archetype: str = "kb") -> Path:
 
     # Fall back to top-level claude/ directory (legacy location)
     fallback_file = (
-        resources.files("domain_generator")
-        / "templates"
-        / "claude"
-        / f"{template_name}.md.j2"
+        resources.files("domain_generator") / "templates" / "claude" / f"{template_name}.md.j2"
     )
     fallback_path = Path(str(fallback_file))
     if fallback_path.is_file():
         return fallback_path
 
-    raise FileNotFoundError(
-        f"CLAUDE template not found: {template_name} (archetype: {archetype})"
-    )
+    raise FileNotFoundError(f"CLAUDE template not found: {template_name} (archetype: {archetype})")

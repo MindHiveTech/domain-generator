@@ -3,7 +3,6 @@
 import json
 from pathlib import Path
 
-import pytest
 import yaml
 
 from domain_generator.core.migration import (
@@ -63,13 +62,17 @@ class TestPlanMigration:
     def test_v1_plan_updates_domain_yaml(self, tmp_domain: Path):
         """v1 migration plan updates domain.yaml."""
         plan = plan_migration(tmp_domain)
-        updates = [a for a in plan.actions if a.action == "update_file" and a.destination == "domain.yaml"]
+        updates = [
+            a for a in plan.actions if a.action == "update_file" and a.destination == "domain.yaml"
+        ]
         assert len(updates) == 1
 
     def test_v1_plan_updates_claude_md(self, tmp_domain: Path):
         """v1 migration plan updates CLAUDE.md."""
         plan = plan_migration(tmp_domain)
-        updates = [a for a in plan.actions if a.action == "update_file" and a.destination == "CLAUDE.md"]
+        updates = [
+            a for a in plan.actions if a.action == "update_file" and a.destination == "CLAUDE.md"
+        ]
         assert len(updates) == 1
 
     def test_obsidian_vault_plan(self, tmp_path: Path):
@@ -124,7 +127,9 @@ class TestPlanMigration:
         (specs_dir / ".gitkeep").write_text("")
 
         plan = plan_migration(tmp_domain)
-        moves = [a for a in plan.actions if a.action == "move_contents" and a.source == "docs/specs"]
+        moves = [
+            a for a in plan.actions if a.action == "move_contents" and a.source == "docs/specs"
+        ]
         assert len(moves) == 0
 
 

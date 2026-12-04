@@ -20,7 +20,9 @@ def test_spec_create_prd(tmp_vault: Path):
     # Ensure specs/templates has a PRD template
     prd = tmp_vault / "specs" / "templates" / "PRD_TEMPLATE.md"
     prd.parent.mkdir(parents=True, exist_ok=True)
-    prd.write_text("# Specification Template\n\n**Title:** [Name of Feature/Component]\n**Author:** [Your Name]\n**Date:** [YYYY-MM-DD]\n**Status:** [Draft | Review | Approved | Implemented]\n")
+    prd.write_text(
+        "# Specification Template\n\n**Title:** [Name of Feature/Component]\n**Author:** [Your Name]\n**Date:** [YYYY-MM-DD]\n**Status:** [Draft | Review | Approved | Implemented]\n"  # noqa: E501
+    )
 
     runner = CliRunner()
     old_cwd = os.getcwd()
@@ -46,7 +48,9 @@ def test_spec_create_adr(tmp_vault: Path):
     """Create an ADR with auto-numbering."""
     adr_tpl = tmp_vault / "specs" / "templates" / "ADR_TEMPLATE.md"
     adr_tpl.parent.mkdir(parents=True, exist_ok=True)
-    adr_tpl.write_text("# Architecture Decision Record\n\n**ADR Number:** ADR-NNN\n**Title:** [Name of Feature/Component]\n**Date:** [YYYY-MM-DD]\n**Status:** [Proposed | Accepted | Deprecated | Superseded]\n")
+    adr_tpl.write_text(
+        "# Architecture Decision Record\n\n**ADR Number:** ADR-NNN\n**Title:** [Name of Feature/Component]\n**Date:** [YYYY-MM-DD]\n**Status:** [Proposed | Accepted | Deprecated | Superseded]\n"  # noqa: E501
+    )
 
     runner = CliRunner()
     old_cwd = os.getcwd()

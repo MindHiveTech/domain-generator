@@ -123,6 +123,7 @@ class TestRegistry:
         assert get_archetype("test-custom") is custom
         # Clean up
         from domain_generator.core.archetype import _REGISTRY
+
         del _REGISTRY["test-custom"]
 
 
@@ -170,23 +171,28 @@ class TestBackwardCompat:
 
     def test_paths_vault_dirs_matches_kb(self):
         from domain_generator.utils.paths import VAULT_DIRS
+
         assert VAULT_DIRS == list(KB_SCHEMA.dirs)
 
     def test_paths_vault_subdirs_matches_kb(self):
         from domain_generator.utils.paths import VAULT_SUBDIRS
+
         for key, val in KB_SCHEMA.subdirs.items():
             assert VAULT_SUBDIRS[key] == list(val)
 
     def test_paths_vault_required_files_matches_kb(self):
         from domain_generator.utils.paths import VAULT_REQUIRED_FILES
+
         assert VAULT_REQUIRED_FILES == list(KB_SCHEMA.required_files)
 
     def test_paths_vault_gitignore_patterns_matches_kb(self):
         from domain_generator.utils.paths import VAULT_GITIGNORE_PATTERNS
+
         assert VAULT_GITIGNORE_PATTERNS == list(KB_SCHEMA.gitignore_patterns)
 
     def test_vault_config_has_archetype_default(self):
         from domain_generator.core.vault_config import VaultConfig
+
         config = VaultConfig(name="Test")
         assert config.archetype == "kb"
 
@@ -196,6 +202,7 @@ class TestBackwardCompat:
             load_vault_config,
             save_vault_config,
         )
+
         config = VaultConfig(name="Test", slug="test", archetype="crm")
         path = tmp_path / "domain.yaml"
         save_vault_config(path, config)

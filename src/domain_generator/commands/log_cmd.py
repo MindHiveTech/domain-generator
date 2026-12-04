@@ -1,14 +1,13 @@
 """domain log command."""
 
 from datetime import datetime
-from pathlib import Path
 from typing import Optional
 
 import click
 
 from domain_generator.core.archetype import load_archetype_for_vault
 from domain_generator.core.versioning import is_v2_vault
-from domain_generator.utils.console import error, info, success
+from domain_generator.utils.console import error, success
 from domain_generator.utils.paths import find_domain_root
 
 

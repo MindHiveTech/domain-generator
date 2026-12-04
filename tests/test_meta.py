@@ -62,8 +62,17 @@ def meta(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     _member(tmp_path, "beta", archetype="crm")
     result = CliRunner().invoke(
         cli,
-        ["init", "hub", "--archetype", "meta", "--personal", "--area", "Fitness Science",
-         "--mount", "alpha"],
+        [
+            "init",
+            "hub",
+            "--archetype",
+            "meta",
+            "--personal",
+            "--area",
+            "Fitness Science",
+            "--mount",
+            "alpha",
+        ],
     )
     assert result.exit_code == 0, result.output
     monkeypatch.chdir(tmp_path / "hub")
@@ -235,7 +244,10 @@ def test_check_flags_copies_broken_links_and_tracked_content(meta: Path) -> None
         meta, load_registry(meta), tracked_files=["domains/README.md", "domains/alpha/wiki"]
     )
     assert sorted(f.code for f in findings) == [
-        "broken-link", "copied-content", "tracked-member-content", "unknown-domain",
+        "broken-link",
+        "copied-content",
+        "tracked-member-content",
+        "unknown-domain",
     ]
 
 

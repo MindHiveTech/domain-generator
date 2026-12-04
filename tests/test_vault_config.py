@@ -7,7 +7,6 @@ import yaml
 
 from domain_generator.core.vault_config import (
     AuthorConfig,
-    FrontmatterConfig,
     GitHubConfig,
     ProjectGroupConfig,
     VaultConfig,

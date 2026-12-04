@@ -1,7 +1,5 @@
 """domain add-group command."""
 
-from pathlib import Path
-
 import click
 
 from domain_generator.core.claude_cascade import generate_group_claude_md

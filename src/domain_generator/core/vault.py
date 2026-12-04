@@ -1,7 +1,7 @@
 """Vault class (v2 schema) and workspace factory."""
 
 from pathlib import Path
-from typing import Any, Optional, Union
+from typing import TYPE_CHECKING, Any, Optional, Union
 
 from domain_generator.core.archetype import (
     ArchetypeSchema,
@@ -18,6 +18,9 @@ from domain_generator.utils.paths import (
     get_vault_structure,
     is_domain,
 )
+
+if TYPE_CHECKING:
+    from domain_generator.core.domain import Domain
 
 
 class Vault:

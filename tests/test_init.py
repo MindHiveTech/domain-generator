@@ -138,7 +138,15 @@ def test_init_creates_raw_subdirs(tmp_path) -> None:
 
         assert result.exit_code == 0, result.output
         raw_path = Path("test-vault") / "raw"
-        for subdir in ["articles", "papers", "repo-snapshots", "transcripts", "rfps", "datasets", "assets"]:
+        for subdir in [
+            "articles",
+            "papers",
+            "repo-snapshots",
+            "transcripts",
+            "rfps",
+            "datasets",
+            "assets",
+        ]:
             assert (raw_path / subdir).exists()
 
 

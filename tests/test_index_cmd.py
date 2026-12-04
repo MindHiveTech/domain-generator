@@ -8,13 +8,15 @@ from click.testing import CliRunner
 from domain_generator.cli import cli
 
 
-def _create_wiki_page(vault: Path, section: str, name: str, title: str = "", tldr: str = "") -> Path:
+def _create_wiki_page(
+    vault: Path, section: str, name: str, title: str = "", tldr: str = ""
+) -> Path:
     """Create a wiki page with optional frontmatter."""
     page_path = vault / "wiki" / section / f"{name}.md"
     page_path.parent.mkdir(parents=True, exist_ok=True)
 
     if title or tldr:
-        content = f"---\ntitle: \"{title or name}\"\ntldr: \"{tldr}\"\ntags: [test]\n---\n\n# {title or name}\n"
+        content = f'---\ntitle: "{title or name}"\ntldr: "{tldr}"\ntags: [test]\n---\n\n# {title or name}\n'  # noqa: E501
     else:
         content = f"# {name}\n\nContent here.\n"
 
@@ -43,7 +45,9 @@ def test_index_rebuild_empty(tmp_vault: Path):
 
 def test_index_rebuild_with_pages(tmp_vault: Path):
     """Rebuild with wiki pages."""
-    _create_wiki_page(tmp_vault, "concepts", "zero-trust", title="Zero Trust", tldr="Eliminate implicit trust")
+    _create_wiki_page(
+        tmp_vault, "concepts", "zero-trust", title="Zero Trust", tldr="Eliminate implicit trust"
+    )
     _create_wiki_page(tmp_vault, "entities", "splunk", title="Splunk", tldr="SIEM platform")
 
     runner = CliRunner()
@@ -108,7 +112,13 @@ def test_index_no_changes(tmp_vault: Path):
 
 def test_index_reads_frontmatter(tmp_vault: Path):
     """Index extracts title and tldr from frontmatter."""
-    _create_wiki_page(tmp_vault, "concepts", "xdr", title="Extended Detection and Response", tldr="Unified security platform")
+    _create_wiki_page(
+        tmp_vault,
+        "concepts",
+        "xdr",
+        title="Extended Detection and Response",
+        tldr="Unified security platform",
+    )
 
     runner = CliRunner()
     old_cwd = os.getcwd()

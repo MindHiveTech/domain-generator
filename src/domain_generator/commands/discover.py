@@ -4,7 +4,6 @@ import click
 from rich.table import Table
 
 from domain_generator.core.discovery import (
-    discover_all_projects,
     discover_grouped_projects,
     discover_projects,
 )

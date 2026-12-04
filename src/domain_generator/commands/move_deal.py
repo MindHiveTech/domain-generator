@@ -9,7 +9,7 @@ import click
 from domain_generator.core.archetype import load_archetype_for_vault
 from domain_generator.core.frontmatter import has_frontmatter, update_frontmatter
 from domain_generator.core.versioning import is_v2_vault
-from domain_generator.utils.console import error, info, success, warning
+from domain_generator.utils.console import error, info, success
 from domain_generator.utils.paths import find_domain_root
 
 
@@ -51,7 +51,9 @@ def move_deal(deal_file: str, target_stage: str) -> None:
     # Validate target stage
     target_dir = pipeline_dir / target_stage
     if not target_dir.is_dir():
-        stages = [d.name for d in pipeline_dir.iterdir() if d.is_dir() and not d.name.startswith(".")]
+        stages = [
+            d.name for d in pipeline_dir.iterdir() if d.is_dir() and not d.name.startswith(".")
+        ]
         error(f"Invalid stage: {target_stage}. Available: {', '.join(sorted(stages))}")
         raise click.Abort()
 
@@ -86,10 +88,11 @@ def move_deal(deal_file: str, target_stage: str) -> None:
 
         # Log the action
         from datetime import datetime
+
         log_path = domain_path / "log.md"
         if log_path.exists():
             now = datetime.now().strftime("%Y-%m-%d %H:%M")
-            entry = f"\n## [{now}] deal | Moved {source_path.stem} from {current_stage} to {target_stage}\n"
+            entry = f"\n## [{now}] deal | Moved {source_path.stem} from {current_stage} to {target_stage}\n"  # noqa: E501
             with open(log_path, "a") as f:
                 f.write(entry)
 

@@ -111,22 +111,26 @@ def resolve_standards_cascade(
     # Level 1: Vault root STANDARDS.md
     root_standards = root / "STANDARDS.md"
     if root_standards.is_file():
-        cascade.append({
-            "level": "vault",
-            "path": str(root_standards.relative_to(root)),
-            "description": "Vault-level standards overview",
-        })
+        cascade.append(
+            {
+                "level": "vault",
+                "path": str(root_standards.relative_to(root)),
+                "description": "Vault-level standards overview",
+            }
+        )
 
     # Level 2: standards/global/*.md
     global_dir = root / "standards" / "global"
     if global_dir.is_dir():
         for f in sorted(global_dir.glob("*.md")):
             if f.is_file():
-                cascade.append({
-                    "level": "global",
-                    "path": str(f.relative_to(root)),
-                    "description": f"Global standard: {f.stem}",
-                })
+                cascade.append(
+                    {
+                        "level": "global",
+                        "path": str(f.relative_to(root)),
+                        "description": f"Global standard: {f.stem}",
+                    }
+                )
 
     # Determine group name (if project is in a group)
     group_name = _detect_group(root, project)
@@ -137,30 +141,36 @@ def resolve_standards_cascade(
         if override_dir.is_dir():
             for f in sorted(override_dir.glob("*.md")):
                 if f.is_file():
-                    cascade.append({
-                        "level": "override",
-                        "path": str(f.relative_to(root)),
-                        "description": f"Override for {group_name}: {f.stem}",
-                    })
+                    cascade.append(
+                        {
+                            "level": "override",
+                            "path": str(f.relative_to(root)),
+                            "description": f"Override for {group_name}: {f.stem}",
+                        }
+                    )
 
     # Level 4: Group CLAUDE.md
     if group_name:
         group_claude = root / "projects" / group_name / "CLAUDE.md"
         if group_claude.is_file():
-            cascade.append({
-                "level": "group",
-                "path": str(group_claude.relative_to(root)),
-                "description": f"Group conventions: {group_name}",
-            })
+            cascade.append(
+                {
+                    "level": "group",
+                    "path": str(group_claude.relative_to(root)),
+                    "description": f"Group conventions: {group_name}",
+                }
+            )
 
     # Level 5: Project CLAUDE.md
     project_claude = project / "CLAUDE.md"
     if project_claude.is_file():
-        cascade.append({
-            "level": "project",
-            "path": str(project_claude.relative_to(root)),
-            "description": f"Project overrides: {project.name}",
-        })
+        cascade.append(
+            {
+                "level": "project",
+                "path": str(project_claude.relative_to(root)),
+                "description": f"Project overrides: {project.name}",
+            }
+        )
 
     return cascade
 

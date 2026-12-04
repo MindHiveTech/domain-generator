@@ -104,6 +104,7 @@ def standards_init() -> None:
     domain_path = _require_v2_vault()
 
     from domain_generator.core.archetype import load_archetype_for_vault
+
     schema = load_archetype_for_vault(domain_path)
 
     global_dir = domain_path / schema.standards_global_dir
@@ -145,6 +146,7 @@ def _require_v2_vault() -> Path:
         raise click.Abort()
 
     from domain_generator.core.archetype import load_archetype_for_vault
+
     schema = load_archetype_for_vault(domain_path)
     if not schema.has_standards:
         error(f"Standards are not available for {schema.display_name} vaults.")

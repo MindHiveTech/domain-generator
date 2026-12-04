@@ -8,8 +8,6 @@ from rich.table import Table
 from domain_generator.core.versioning import detect_schema_version
 from domain_generator.utils.console import console, error, success, warning
 from domain_generator.utils.paths import (
-    VAULT_DIRS,
-    VAULT_REQUIRED_FILES,
     find_domain_root,
     get_domain_structure,
     get_vault_structure,
@@ -110,8 +108,8 @@ def _validate_v1(domain_path):
 
 def _validate_v2(domain_path):
     """Validate a v2 vault."""
-    from domain_generator.core.vault import Vault
     from domain_generator.core.domain import DomainError
+    from domain_generator.core.vault import Vault
 
     try:
         vault = Vault(domain_path)
@@ -174,11 +172,14 @@ def _validate_v2(domain_path):
         has_standards = standards_global.is_dir() and bool(list(standards_global.glob("*.md")))
         status = "OK" if has_standards else "MISSING"
         style = "green" if has_standards else "red"
-        table.add_row(f"Standards: {schema.standards_global_dir}/*.md", f"[{style}]{status}[/{style}]")
+        table.add_row(
+            f"Standards: {schema.standards_global_dir}/*.md", f"[{style}]{status}[/{style}]"
+        )
 
     # CLAUDE.md cascade (if archetype has projects/)
     if "projects" in schema.dirs:
         from domain_generator.core.claude_cascade import validate_claude_cascade
+
         cascade_ok, _ = validate_claude_cascade(domain_path)
         status = "OK" if cascade_ok else "INCOMPLETE"
         style = "green" if cascade_ok else "yellow"

@@ -41,6 +41,7 @@ class TestVault:
 
     def test_validate_missing_dir(self, tmp_vault: Path):
         import shutil
+
         shutil.rmtree(tmp_vault / "raw")
         vault = Vault(tmp_vault)
         valid, issues = vault.validate()
@@ -119,6 +120,7 @@ class TestLoadWorkspace:
 
     def test_load_v1_domain(self, tmp_domain: Path):
         from domain_generator.core.domain import Domain
+
         workspace = load_workspace(tmp_domain)
         assert isinstance(workspace, Domain)
 

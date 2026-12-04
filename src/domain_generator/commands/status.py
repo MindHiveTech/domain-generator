@@ -4,13 +4,9 @@ import click
 from rich.panel import Panel
 from rich.table import Table
 
-from domain_generator.core.discovery import (
-    discover_all_projects,
-    discover_grouped_projects,
-)
-from domain_generator.core.versioning import detect_schema_version, is_v2_vault
+from domain_generator.core.versioning import detect_schema_version
 from domain_generator.utils.console import console, error, info
-from domain_generator.utils.paths import find_domain_root, is_domain
+from domain_generator.utils.paths import find_domain_root
 
 
 @click.command()
@@ -94,8 +90,8 @@ def _status_v1(domain_path):
 
 def _status_v2(domain_path):
     """Display v2 vault status."""
-    from domain_generator.core.vault import Vault
     from domain_generator.core.domain import DomainError
+    from domain_generator.core.vault import Vault
 
     try:
         vault = Vault(domain_path)

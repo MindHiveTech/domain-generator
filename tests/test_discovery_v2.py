@@ -3,15 +3,10 @@
 import subprocess
 from pathlib import Path
 
-import pytest
-
 from domain_generator.core.discovery import (
-    ProjectGroup,
-    VaultProjects,
     discover_all_projects,
     discover_grouped_projects,
 )
-from domain_generator.utils.paths import ensure_dir
 
 
 def _make_git_repo(path: Path) -> None:
@@ -21,16 +16,22 @@ def _make_git_repo(path: Path) -> None:
     subprocess.run(["git", "init"], cwd=path, capture_output=True, check=True)
     subprocess.run(
         ["git", "config", "user.email", "test@test.local"],
-        cwd=path, capture_output=True, check=True,
+        cwd=path,
+        capture_output=True,
+        check=True,
     )
     subprocess.run(
         ["git", "config", "user.name", "Test User"],
-        cwd=path, capture_output=True, check=True,
+        cwd=path,
+        capture_output=True,
+        check=True,
     )
     subprocess.run(["git", "add", "."], cwd=path, capture_output=True, check=True)
     subprocess.run(
         ["git", "commit", "-m", "init"],
-        cwd=path, capture_output=True, check=True,
+        cwd=path,
+        capture_output=True,
+        check=True,
     )
 
 

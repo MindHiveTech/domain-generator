@@ -1,7 +1,6 @@
 """Tests for template bundling and accessibility."""
 
 import json
-from pathlib import Path
 
 import pytest
 

@@ -1,7 +1,5 @@
 """Tests for GitHub shorthand support in add-project."""
 
-import pytest
-
 from domain_generator.commands.add_project import _resolve_source
 
 

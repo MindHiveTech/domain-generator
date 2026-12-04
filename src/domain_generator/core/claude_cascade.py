@@ -1,7 +1,7 @@
 """CLAUDE.md cascade generation and validation."""
 
 from pathlib import Path
-from typing import Optional, Union
+from typing import Union
 
 from jinja2 import Template
 
@@ -117,8 +117,7 @@ def validate_claude_cascade(vault_path: Union[Path, str]) -> tuple[bool, list[st
                     if sub.is_dir() and _is_git_dir(sub):
                         if not (sub / "CLAUDE.md").is_file():
                             issues.append(
-                                f"Missing CLAUDE.md in project: "
-                                f"projects/{item.name}/{sub.name}/"
+                                f"Missing CLAUDE.md in project: projects/{item.name}/{sub.name}/"
                             )
 
     return len(issues) == 0, issues

@@ -8,10 +8,12 @@ from click.testing import CliRunner
 from domain_generator.cli import cli
 
 
-def _create_deal(vault: Path, stage: str, name: str, value: int = 0, prob: int = 0, company: str = "") -> Path:
+def _create_deal(
+    vault: Path, stage: str, name: str, value: int = 0, prob: int = 0, company: str = ""
+) -> Path:
     deal = vault / "pipeline" / stage / f"{name}.md"
     deal.parent.mkdir(parents=True, exist_ok=True)
-    fm = f'title: "{name}"\nstage: {stage}\nvalue: {value}\nprobability: {prob}\nupdated: "2026-04-10"'
+    fm = f'title: "{name}"\nstage: {stage}\nvalue: {value}\nprobability: {prob}\nupdated: "2026-04-10"'  # noqa: E501
     if company:
         fm += f'\ncompany: "{company}"'
     deal.write_text(f"---\n{fm}\n---\n\n# {name}\n")

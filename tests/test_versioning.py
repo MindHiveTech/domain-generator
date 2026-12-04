@@ -2,8 +2,6 @@
 
 from pathlib import Path
 
-import pytest
-
 from domain_generator.core.versioning import (
     CURRENT_SCHEMA_VERSION,
     detect_format,

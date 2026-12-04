@@ -10,7 +10,7 @@ from rich.table import Table
 from domain_generator.core.archetype import load_archetype_for_vault
 from domain_generator.core.frontmatter import extract_frontmatter
 from domain_generator.core.versioning import is_v2_vault
-from domain_generator.utils.console import console, error, info, success, warning
+from domain_generator.utils.console import console, error, info
 from domain_generator.utils.paths import find_domain_root
 
 

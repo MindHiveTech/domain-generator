@@ -85,6 +85,7 @@ class TestCrmValidation:
 
     def test_validate_crm_missing_dir(self, tmp_crm_vault: Path):
         import shutil
+
         shutil.rmtree(tmp_crm_vault / "pipeline")
         vault = Vault(tmp_crm_vault)
         valid, issues = vault.validate()

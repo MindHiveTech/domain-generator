@@ -1,17 +1,13 @@
 """domain spec command — create specs from templates."""
 
-import shutil
 from datetime import datetime
-from pathlib import Path
-from typing import Optional
 
 import click
 
 from domain_generator.core.archetype import load_archetype_for_vault
 from domain_generator.core.versioning import is_v2_vault
-from domain_generator.utils.console import error, info, success, warning
+from domain_generator.utils.console import error, info, success
 from domain_generator.utils.paths import find_domain_root
-
 
 TEMPLATE_MAP = {
     "prd": "PRD_TEMPLATE.md",
@@ -95,12 +91,8 @@ def spec(name: str, template_type: str, author: str) -> None:
     content = content.replace("[YYYY-MM-DD]", today)
 
     # Set status to Draft
-    content = content.replace(
-        "[Draft | Review | Approved | Implemented]", "Draft"
-    )
-    content = content.replace(
-        "[Proposed | Accepted | Deprecated | Superseded]", "Proposed"
-    )
+    content = content.replace("[Draft | Review | Approved | Implemented]", "Draft")
+    content = content.replace("[Proposed | Accepted | Deprecated | Superseded]", "Proposed")
 
     # Auto-number ADRs
     if template_type == "adr":

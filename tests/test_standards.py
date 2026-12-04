@@ -3,8 +3,6 @@
 import subprocess
 from pathlib import Path
 
-import pytest
-
 from domain_generator.core.standards import (
     list_standards_files,
     resolve_standards_cascade,
@@ -89,7 +87,9 @@ def _make_git_repo(path: Path) -> None:
     path.mkdir(parents=True, exist_ok=True)
     (path / "README.md").write_text("# Test\n")
     subprocess.run(["git", "init"], cwd=path, capture_output=True, check=True)
-    subprocess.run(["git", "config", "user.email", "t@t.local"], cwd=path, capture_output=True, check=True)
+    subprocess.run(
+        ["git", "config", "user.email", "t@t.local"], cwd=path, capture_output=True, check=True
+    )
     subprocess.run(["git", "config", "user.name", "T"], cwd=path, capture_output=True, check=True)
     subprocess.run(["git", "add", "."], cwd=path, capture_output=True, check=True)
     subprocess.run(["git", "commit", "-m", "init"], cwd=path, capture_output=True, check=True)

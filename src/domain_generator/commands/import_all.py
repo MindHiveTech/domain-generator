@@ -6,7 +6,6 @@ from typing import Optional
 import click
 
 from domain_generator.core.claude_cascade import generate_project_claude_md
-from domain_generator.core.domain import Domain, DomainError
 from domain_generator.core.git_ops import is_git_repo
 from domain_generator.core.versioning import is_v2_vault
 from domain_generator.utils.console import error, info, success, warning
@@ -119,6 +118,7 @@ def import_all(directory: str, group: Optional[str], symlink: bool, dry_run: boo
                 info(f"Symlinked: {repo_path.name}")
             else:
                 import shutil
+
                 shutil.copytree(str(repo_path), str(dest))
                 info(f"Copied: {repo_path.name}")
 

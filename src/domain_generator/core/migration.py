@@ -5,12 +5,11 @@ import shutil
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Optional, Union
+from typing import Union
 
 import yaml
 
-from domain_generator.core.versioning import detect_format, is_v2_vault
-from domain_generator.utils.console import error, info, success, warning
+from domain_generator.core.versioning import detect_format
 from domain_generator.utils.paths import (
     VAULT_DIRS,
     VAULT_SUBDIRS,
@@ -135,22 +134,26 @@ def _plan_v1_to_v2(root: Path, plan: MigrationPlan) -> None:
     for directory in VAULT_DIRS:
         dir_path = root / directory
         if not dir_path.exists():
-            plan.actions.append(MigrationAction(
-                action="create_dir",
-                destination=directory,
-                description=f"Create directory: {directory}/",
-            ))
+            plan.actions.append(
+                MigrationAction(
+                    action="create_dir",
+                    destination=directory,
+                    description=f"Create directory: {directory}/",
+                )
+            )
 
     # Create subdirectories
     for parent, children in VAULT_SUBDIRS.items():
         for child in children:
             subdir = f"{parent}/{child}"
             if not (root / subdir).exists():
-                plan.actions.append(MigrationAction(
-                    action="create_dir",
-                    destination=subdir,
-                    description=f"Create directory: {subdir}/",
-                ))
+                plan.actions.append(
+                    MigrationAction(
+                        action="create_dir",
+                        destination=subdir,
+                        description=f"Create directory: {subdir}/",
+                    )
+                )
 
     # 2. Move docs/ contents to new locations
     _plan_docs_migration(root, plan)
@@ -161,49 +164,61 @@ def _plan_v1_to_v2(root: Path, plan: MigrationPlan) -> None:
     # 4. Create new required files
     for filename in ["STANDARDS.md", "index.md", "log.md"]:
         if not (root / filename).exists():
-            plan.actions.append(MigrationAction(
-                action="create_file",
-                destination=filename,
-                description=f"Create file: {filename}",
-            ))
+            plan.actions.append(
+                MigrationAction(
+                    action="create_file",
+                    destination=filename,
+                    description=f"Create file: {filename}",
+                )
+            )
 
     # 5. Create projects/CLAUDE.md if missing
     if not (root / "projects" / "CLAUDE.md").exists():
-        plan.actions.append(MigrationAction(
-            action="create_file",
-            destination="projects/CLAUDE.md",
-            description="Create projects/CLAUDE.md (cascade level)",
-        ))
+        plan.actions.append(
+            MigrationAction(
+                action="create_file",
+                destination="projects/CLAUDE.md",
+                description="Create projects/CLAUDE.md (cascade level)",
+            )
+        )
 
     # 6. Update domain.yaml with schema_version
-    plan.actions.append(MigrationAction(
-        action="update_file",
-        destination="domain.yaml",
-        description="Update domain.yaml: add schema_version: \"2\"",
-    ))
+    plan.actions.append(
+        MigrationAction(
+            action="update_file",
+            destination="domain.yaml",
+            description='Update domain.yaml: add schema_version: "2"',
+        )
+    )
 
     # 7. Update CLAUDE.md with v2 content
-    plan.actions.append(MigrationAction(
-        action="update_file",
-        destination="CLAUDE.md",
-        description="Update CLAUDE.md with v2 vault template",
-    ))
+    plan.actions.append(
+        MigrationAction(
+            action="update_file",
+            destination="CLAUDE.md",
+            description="Update CLAUDE.md with v2 vault template",
+        )
+    )
 
     # 8. Update .gitignore
-    plan.actions.append(MigrationAction(
-        action="update_file",
-        destination=".gitignore",
-        description="Update .gitignore: ensure output/ is excluded",
-    ))
+    plan.actions.append(
+        MigrationAction(
+            action="update_file",
+            destination=".gitignore",
+            description="Update .gitignore: ensure output/ is excluded",
+        )
+    )
 
     # 9. Clean up old directories if empty after moves
     for old_dir in [".domain"]:
         if (root / old_dir).exists():
-            plan.actions.append(MigrationAction(
-                action="cleanup_empty_dir",
-                source=old_dir,
-                description=f"Remove {old_dir}/ if empty after migration",
-            ))
+            plan.actions.append(
+                MigrationAction(
+                    action="cleanup_empty_dir",
+                    source=old_dir,
+                    description=f"Remove {old_dir}/ if empty after migration",
+                )
+            )
 
 
 def _plan_obsidian_to_v2(root: Path, plan: MigrationPlan) -> None:
@@ -212,37 +227,52 @@ def _plan_obsidian_to_v2(root: Path, plan: MigrationPlan) -> None:
     # Create all v2 directories
     for directory in VAULT_DIRS:
         if not (root / directory).exists():
-            plan.actions.append(MigrationAction(
-                action="create_dir",
-                destination=directory,
-                description=f"Create directory: {directory}/",
-            ))
+            plan.actions.append(
+                MigrationAction(
+                    action="create_dir",
+                    destination=directory,
+                    description=f"Create directory: {directory}/",
+                )
+            )
 
     for parent, children in VAULT_SUBDIRS.items():
         for child in children:
             subdir = f"{parent}/{child}"
             if not (root / subdir).exists():
-                plan.actions.append(MigrationAction(
-                    action="create_dir",
-                    destination=subdir,
-                    description=f"Create directory: {subdir}/",
-                ))
+                plan.actions.append(
+                    MigrationAction(
+                        action="create_dir",
+                        destination=subdir,
+                        description=f"Create directory: {subdir}/",
+                    )
+                )
 
     # Create all required files
-    for filename in ["domain.yaml", "CLAUDE.md", "STANDARDS.md", "index.md", "log.md", ".gitignore"]:
+    for filename in [
+        "domain.yaml",
+        "CLAUDE.md",
+        "STANDARDS.md",
+        "index.md",
+        "log.md",
+        ".gitignore",
+    ]:
         if not (root / filename).exists():
-            plan.actions.append(MigrationAction(
-                action="create_file",
-                destination=filename,
-                description=f"Create file: {filename}",
-            ))
+            plan.actions.append(
+                MigrationAction(
+                    action="create_file",
+                    destination=filename,
+                    description=f"Create file: {filename}",
+                )
+            )
 
     if not (root / "projects" / "CLAUDE.md").exists():
-        plan.actions.append(MigrationAction(
-            action="create_file",
-            destination="projects/CLAUDE.md",
-            description="Create projects/CLAUDE.md (cascade level)",
-        ))
+        plan.actions.append(
+            MigrationAction(
+                action="create_file",
+                destination="projects/CLAUDE.md",
+                description="Create projects/CLAUDE.md (cascade level)",
+            )
+        )
 
 
 def _plan_docs_migration(root: Path, plan: MigrationPlan) -> None:
@@ -265,26 +295,30 @@ def _plan_docs_migration(root: Path, plan: MigrationPlan) -> None:
             # Check if there are actual files (not just .gitkeep)
             real_files = [f for f in src_path.iterdir() if f.name != ".gitkeep"]
             if real_files:
-                plan.actions.append(MigrationAction(
-                    action="move_contents",
-                    source=src,
-                    destination=dst,
-                    description=f"Move contents: {src}/ -> {dst}/",
-                    requires_confirmation=src in ("docs/plans", "docs/requirements"),
-                ))
+                plan.actions.append(
+                    MigrationAction(
+                        action="move_contents",
+                        source=src,
+                        destination=dst,
+                        description=f"Move contents: {src}/ -> {dst}/",
+                        requires_confirmation=src in ("docs/plans", "docs/requirements"),
+                    )
+                )
 
     # docs/process -> standards/global (with confirmation)
     process_path = root / "docs" / "process"
     if process_path.exists():
         real_files = [f for f in process_path.iterdir() if f.name != ".gitkeep"]
         if real_files:
-            plan.actions.append(MigrationAction(
-                action="move_contents",
-                source="docs/process",
-                destination="standards/global",
-                description="Move contents: docs/process/ -> standards/global/",
-                requires_confirmation=True,
-            ))
+            plan.actions.append(
+                MigrationAction(
+                    action="move_contents",
+                    source="docs/process",
+                    destination="standards/global",
+                    description="Move contents: docs/process/ -> standards/global/",
+                    requires_confirmation=True,
+                )
+            )
 
     # Any remaining docs that don't match a mapping -> wiki/
     known_subdirs = {"specs", "templates", "plans", "requirements", "process"}
@@ -293,21 +327,25 @@ def _plan_docs_migration(root: Path, plan: MigrationPlan) -> None:
             if item.is_dir() and item.name not in known_subdirs:
                 real_files = [f for f in item.iterdir() if f.name != ".gitkeep"]
                 if real_files:
-                    plan.actions.append(MigrationAction(
-                        action="move_contents",
+                    plan.actions.append(
+                        MigrationAction(
+                            action="move_contents",
+                            source=f"docs/{item.name}",
+                            destination=f"wiki/{item.name}",
+                            description=f"Move contents: docs/{item.name}/ -> wiki/{item.name}/",
+                            requires_confirmation=True,
+                        )
+                    )
+            elif item.is_file() and item.name != ".gitkeep":
+                plan.actions.append(
+                    MigrationAction(
+                        action="move_file",
                         source=f"docs/{item.name}",
                         destination=f"wiki/{item.name}",
-                        description=f"Move contents: docs/{item.name}/ -> wiki/{item.name}/",
+                        description=f"Move file: docs/{item.name} -> wiki/{item.name}",
                         requires_confirmation=True,
-                    ))
-            elif item.is_file() and item.name != ".gitkeep":
-                plan.actions.append(MigrationAction(
-                    action="move_file",
-                    source=f"docs/{item.name}",
-                    destination=f"wiki/{item.name}",
-                    description=f"Move file: docs/{item.name} -> wiki/{item.name}",
-                    requires_confirmation=True,
-                ))
+                    )
+                )
 
 
 def _plan_notes_migration(root: Path, plan: MigrationPlan) -> None:
@@ -326,26 +364,30 @@ def _plan_notes_migration(root: Path, plan: MigrationPlan) -> None:
         if src_path.exists():
             real_files = [f for f in src_path.iterdir() if f.name != ".gitkeep"]
             if real_files:
-                plan.actions.append(MigrationAction(
-                    action="move_contents",
-                    source=src,
-                    destination=dst,
-                    description=f"Move contents: {src}/ -> {dst}/",
-                    requires_confirmation=True,
-                ))
+                plan.actions.append(
+                    MigrationAction(
+                        action="move_contents",
+                        source=src,
+                        destination=dst,
+                        description=f"Move contents: {src}/ -> {dst}/",
+                        requires_confirmation=True,
+                    )
+                )
 
     # notes/journal stays or goes to raw/transcripts
     journal = root / "notes" / "journal"
     if journal.exists():
         real_files = [f for f in journal.iterdir() if f.name != ".gitkeep"]
         if real_files:
-            plan.actions.append(MigrationAction(
-                action="move_contents",
-                source="notes/journal",
-                destination="raw/transcripts",
-                description="Move contents: notes/journal/ -> raw/transcripts/",
-                requires_confirmation=True,
-            ))
+            plan.actions.append(
+                MigrationAction(
+                    action="move_contents",
+                    source="notes/journal",
+                    destination="raw/transcripts",
+                    description="Move contents: notes/journal/ -> raw/transcripts/",
+                    requires_confirmation=True,
+                )
+            )
 
 
 def _execute_action(root: Path, action: MigrationAction) -> None:
@@ -397,13 +439,11 @@ def _create_migration_file(root: Path, filename: str) -> None:
         _create_v2_domain_yaml(root)
     elif filename == "STANDARDS.md":
         filepath.write_text(
-            "# Standards\n\n"
-            "Vault-level standards. See standards/global/ for details.\n"
+            "# Standards\n\nVault-level standards. See standards/global/ for details.\n"
         )
     elif filename == "index.md":
         filepath.write_text(
-            f"# Index - {root.name}\n\n"
-            "Content catalog. Run `domain index --rebuild` to populate.\n"
+            f"# Index - {root.name}\n\nContent catalog. Run `domain index --rebuild` to populate.\n"
         )
     elif filename == "log.md":
         today = datetime.now().strftime("%Y-%m-%d")

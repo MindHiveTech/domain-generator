@@ -16,7 +16,9 @@ from domain_generator.utils.paths import find_domain_root
 
 
 @click.command("lint")
-@click.option("--fix", is_flag=True, default=False, help="Auto-fix missing date fields from file mtime")
+@click.option(
+    "--fix", is_flag=True, default=False, help="Auto-fix missing date fields from file mtime"
+)
 @click.option("--stale-days", default=90, type=int, help="Days before a page is considered stale")
 def lint(fix: bool, stale_days: int) -> None:
     """Check wiki pages for quality issues.
@@ -49,6 +51,7 @@ def lint(fix: bool, stale_days: int) -> None:
 
     # Load required frontmatter fields from vault config
     from domain_generator.core.vault_config import load_vault_config
+
     vault_config = load_vault_config(domain_path / "domain.yaml")
     required_fields = ["title", "tags", "created", "updated", "tldr"]
     if vault_config and vault_config.frontmatter_standard:
@@ -77,11 +80,15 @@ def lint(fix: bool, stale_days: int) -> None:
 
         # Check required frontmatter fields
         if fm is None:
-            issues.append({"type": "missing-frontmatter", "file": rel, "desc": "No YAML frontmatter"})
+            issues.append(
+                {"type": "missing-frontmatter", "file": rel, "desc": "No YAML frontmatter"}
+            )
         else:
             for field in required_fields:
                 if field not in fm or fm[field] is None:
-                    issues.append({"type": "missing-field", "file": rel, "desc": f"Missing: {field}"})
+                    issues.append(
+                        {"type": "missing-field", "file": rel, "desc": f"Missing: {field}"}
+                    )
 
             # Empty tldr
             if "tldr" in fm and (fm["tldr"] == "" or fm["tldr"] is None):
@@ -99,7 +106,13 @@ def lint(fix: bool, stale_days: int) -> None:
                     updated_date = datetime.strptime(str(updated), "%Y-%m-%d")
                     if datetime.now() - updated_date > timedelta(days=stale_days):
                         days_old = (datetime.now() - updated_date).days
-                        issues.append({"type": "stale", "file": rel, "desc": f"Last updated {days_old} days ago"})
+                        issues.append(
+                            {
+                                "type": "stale",
+                                "file": rel,
+                                "desc": f"Last updated {days_old} days ago",
+                            }
+                        )
                 except ValueError:
                     pass
 
@@ -120,10 +133,7 @@ def lint(fix: bool, stale_days: int) -> None:
         # Orphan check — is this page linked from any other page?
         page_stem = page["path"].stem
         page_rel_no_ext = rel.rsplit(".", 1)[0] if "." in rel else rel
-        is_linked = any(
-            page_stem in target or page_rel_no_ext in target
-            for target in link_targets
-        )
+        is_linked = any(page_stem in target or page_rel_no_ext in target for target in link_targets)
         if not is_linked and len(pages) > 1:
             issues.append({"type": "orphan", "file": rel, "desc": "No inbound wikilinks"})
 
@@ -165,11 +175,13 @@ def _scan_pages(wiki_dir: Path) -> list[dict]:
         content = md_file.read_text()
         fm = extract_frontmatter(content)
 
-        pages.append({
-            "path": md_file,
-            "rel_path": str(md_file.relative_to(vault_root)),
-            "content": content,
-            "frontmatter": fm,
-        })
+        pages.append(
+            {
+                "path": md_file,
+                "rel_path": str(md_file.relative_to(vault_root)),
+                "content": content,
+                "frontmatter": fm,
+            }
+        )
 
     return pages
