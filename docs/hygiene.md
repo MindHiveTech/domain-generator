@@ -51,6 +51,7 @@ domain tidy --apply --adopt  # also record today's layout as intentional
 | `tracked-sensitive` | review | A secret-looking or per-machine file is tracked |
 | `duplicate-note` | review | Two notes are byte-identical |
 | `broken-link` | review | A wikilink resolves to nothing |
+| `immutable-changed` | review | A file under a write-once path (`raw/` by default) was modified or deleted after it was added |
 | `stale-backup` | review | `<vault>.bak` beside the vault, or a backup directory inside it |
 | `git-drift`, `git-dirty`, `git-stash` | none | Branch state worth knowing before a migration |
 
@@ -66,8 +67,11 @@ hygiene:
   declared: [ops, crm, commitments.md]   # extra top-level entries that belong
   absent: [pipeline]                     # archetype directories not used here
   protected: [raw, crm]                  # paths tidy must never touch
+  immutable: [raw, research/captures]    # write-once paths (default: raw)
+  mirrors: ['research/work/*/final/*']   # copies that are meant to exist
 ```
 
+`mirrors` keeps a deliberate delivery copy out of `duplicate-note`.
 `declared` silences `undeclared-entry`. `absent` silences `missing-dir` and is
 honoured by `domain validate`. `--adopt` writes both from the current state;
 review what it wrote, and remove anything that is really a leftover so the

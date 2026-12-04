@@ -94,6 +94,7 @@ domains:
     description: ...
     mount: selective            # selective | root | none
     exclude: [scratch]          # extra top-level entries to leave unmounted
+    sealed: true                # link-only: copying its content here is an error
     allow_backlinks:            # rare, deliberate exceptions to rule 2
       - wiki/ops/handoff.md
 ```
@@ -108,7 +109,7 @@ domains:
 | `tracked-member-content` | error | Something under `domains/` is tracked by the meta repository |
 | `unknown-domain` | error | A meta note links into an unregistered member |
 | `broken-link` | warning | A link into a member does not resolve |
-| `copied-content` | warning | A meta note is byte-identical to a member note |
+| `copied-content` | warning; error if the member is `sealed` | A meta note is byte-identical to a member note |
 | `dangling-link`, `stale-mount` | warning | Mounts are out of date |
 
 ## Safeguards in the generated vault

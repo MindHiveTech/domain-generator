@@ -74,7 +74,14 @@ def meta() -> None:
     "root: one link to the whole domain; none: register only",
 )
 @click.option("--exclude", multiple=True, help="Extra top-level entry to leave unmounted")
-def meta_add(path: str, slug: str | None, group: str, mount: str, exclude: tuple[str, ...]) -> None:
+@click.option(
+    "--sealed",
+    is_flag=True,
+    help="Link-only member: its content must never be restated or copied here",
+)
+def meta_add(
+    path: str, slug: str | None, group: str, mount: str, exclude: tuple[str, ...], sealed: bool
+) -> None:
     """Register a directory as a member domain and mount it."""
     root = _meta_root()
     registry = _load(root)
@@ -82,6 +89,7 @@ def meta_add(path: str, slug: str | None, group: str, mount: str, exclude: tuple
         member = add_member(
             root, registry, path, slug=slug, group=group, mount=mount, exclude=list(exclude)
         )
+        member.sealed = sealed
         save_registry(root, registry)
         _sync(root, registry)
     except MetaError as exc:

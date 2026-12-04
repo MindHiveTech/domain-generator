@@ -258,3 +258,17 @@ def test_meta_commands_require_meta_archetype(tmp_vault: Path, monkeypatch) -> N
     result = CliRunner().invoke(cli, ["meta", "status"])
     assert result.exit_code != 0
     assert "meta domain" in result.output.lower()
+
+
+def test_sealed_member_copy_is_an_error(meta: Path) -> None:
+    registry = load_registry(meta)
+    registry.get("alpha").sealed = True
+    save_registry(meta, registry)
+    assert load_registry(meta).get("alpha").sealed is True
+    build_atlas(meta, registry)
+    assert "Sealed domain" in (meta / "atlas" / "alpha.md").read_text()
+
+    source = meta.parent / "alpha" / "wiki" / "concepts" / "alpha.md"
+    (meta / "wiki" / "concepts" / "alpha.md").write_bytes(source.read_bytes())
+    findings = check_isolation(meta, registry)
+    assert [(f.level, f.code) for f in findings] == [("error", "copied-content")]

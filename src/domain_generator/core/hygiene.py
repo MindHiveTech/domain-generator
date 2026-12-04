@@ -11,6 +11,8 @@ A vault states what is intentional in ``domain.yaml``::
       declared: [ops, crm]       # extra top-level entries that belong here
       protected: [raw, crm]      # paths tidy must never touch
       absent: [pipeline]         # archetype directories deliberately not used
+      immutable: [raw]           # write-once paths (default for wiki archetypes: raw)
+      mirrors: ["research/work/*/final/*"]   # copies that are meant to exist
 """
 
 import fnmatch
@@ -147,6 +149,8 @@ class HygieneConfig:
     declared: list[str] = field(default_factory=list)
     protected: list[str] = field(default_factory=list)
     absent: list[str] = field(default_factory=list)
+    immutable: Optional[list[str]] = None
+    mirrors: list[str] = field(default_factory=list)
 
 
 def load_hygiene_config(root: Union[Path, str]) -> HygieneConfig:
@@ -163,6 +167,10 @@ def load_hygiene_config(root: Union[Path, str]) -> HygieneConfig:
         declared=[str(x).strip("/") for x in block.get("declared") or []],
         protected=[str(x).strip("/") for x in block.get("protected") or []],
         absent=[str(x).strip("/") for x in block.get("absent") or []],
+        immutable=(
+            [str(x).strip("/") for x in block["immutable"] or []] if "immutable" in block else None
+        ),
+        mirrors=[str(x) for x in block.get("mirrors") or []],
     )
 
 
@@ -360,6 +368,7 @@ def audit(root: Union[Path, str]) -> AuditReport:
                 inbound[resolved] += 1
 
     for group in hashes.values():
+        group = [g for g in group if not any(fnmatch.fnmatch(g, m) for m in config.mirrors)]
         if len(group) > 1:
             add(
                 Finding(
@@ -422,6 +431,51 @@ def audit(root: Union[Path, str]) -> AuditReport:
                 add(
                     Finding(
                         "error", "tracked-sensitive", f, "Looks like a secret or per-machine file"
+                    )
+                )
+        immutable = config.immutable
+        if immutable is None:
+            immutable = ["raw"] if (root / "raw").is_dir() else []
+        for zone in immutable:
+            changed = sorted(
+                set(
+                    git_lines(
+                        root,
+                        "-c",
+                        "core.quotepath=off",
+                        "log",
+                        "--diff-filter=MD",
+                        "--name-only",
+                        "--format=",
+                        "--",
+                        zone,
+                    )
+                )
+            )
+            if changed:
+                sample = ", ".join(c.strip('"') for c in changed[:3])
+                add(
+                    Finding(
+                        "warning",
+                        "immutable-changed",
+                        zone,
+                        f"{len(changed)} file(s) were modified or deleted after being added "
+                        f"(e.g. {sample}); a correction should be a new file beside the original",
+                    )
+                )
+            pending = [
+                line[3:]
+                for line in git_lines(root, "status", "--porcelain", "--", zone)
+                if line[:2].strip() and "?" not in line[:2] and "A" not in line[:2]
+            ]
+            if pending:
+                add(
+                    Finding(
+                        "error",
+                        "immutable-changed",
+                        zone,
+                        f"{len(pending)} uncommitted modification(s) or deletion(s) in a "
+                        "write-once path",
                     )
                 )
         status = git_lines(root, "status", "--porcelain", "--branch")
@@ -545,6 +599,10 @@ def adopt_layout(root: Union[Path, str], report: AuditReport) -> list[str]:
         block["hygiene"]["absent"] = absent
     if config.protected:
         block["hygiene"]["protected"] = config.protected
+    if config.immutable is not None:
+        block["hygiene"]["immutable"] = config.immutable
+    if config.mirrors:
+        block["hygiene"]["mirrors"] = config.mirrors
     rendered = (
         "# declared: top-level entries that are intentional although the archetype does\n"
         "# not define them. absent: archetype directories deliberately not used.\n"

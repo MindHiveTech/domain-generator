@@ -6,7 +6,7 @@ import click
 from rich.table import Table
 
 from domain_generator.core.versioning import detect_schema_version
-from domain_generator.utils.console import console, error, success, warning
+from domain_generator.utils.console import console, error, info, success, warning
 from domain_generator.utils.paths import (
     find_domain_root,
     get_domain_structure,
@@ -186,6 +186,14 @@ def _validate_v2(domain_path):
         table.add_row("CLAUDE.md cascade", f"[{style}]{status}[/{style}]")
 
     console.print(table)
+
+    advisory = vault.cascade_warnings()
+    if advisory:
+        warning(f"{len(advisory)} project(s) or group(s) without a CLAUDE.md (advisory):")
+        for item in advisory[:10]:
+            info(f"  - {item}")
+        if len(advisory) > 10:
+            info(f"  ... and {len(advisory) - 10} more")
 
     if is_valid:
         success("Vault is valid!")

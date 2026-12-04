@@ -105,10 +105,12 @@ class Vault:
         elif config.schema_version != "2":
             issues.append("domain.yaml schema_version is not '2'")
 
-        # Check CLAUDE.md cascade (for all archetypes with projects/)
+        # CLAUDE.md cascade: the vault's own levels are required. Gaps inside
+        # groups and projects are advisory (see cascade_warnings): those are
+        # independent repositories the vault may not own.
         if "projects" in schema.dirs:
-            cascade_valid, cascade_issues = validate_claude_cascade(self.path)
-            issues.extend(cascade_issues)
+            _, cascade_issues = validate_claude_cascade(self.path)
+            issues.extend(i for i in cascade_issues if not _is_project_level(i))
 
         # Check standards structure (only for archetypes with standards)
         if schema.has_standards:
@@ -121,6 +123,13 @@ class Vault:
                 issues.append(f"Missing directory: {schema.standards_global_dir}/")
 
         return len(issues) == 0, issues
+
+    def cascade_warnings(self) -> list[str]:
+        """CLAUDE.md gaps inside project groups and projects (advisory)."""
+        if "projects" not in self.archetype.dirs:
+            return []
+        _, cascade_issues = validate_claude_cascade(self.path)
+        return [i for i in cascade_issues if _is_project_level(i)]
 
     def status(self) -> dict[str, Any]:
         """Get vault status information.
@@ -172,6 +181,10 @@ class Vault:
             if f.is_file() and f.name != ".gitkeep":
                 count += 1
         return count
+
+
+def _is_project_level(issue: str) -> bool:
+    return issue.startswith(("Missing CLAUDE.md in project:", "Missing CLAUDE.md in group:"))
 
 
 def load_workspace(path: Union[Path, str]) -> Union["Vault", "Domain"]:

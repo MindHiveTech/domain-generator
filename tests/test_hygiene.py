@@ -166,3 +166,39 @@ def test_tidy_works_in_a_linked_worktree(tmp_vault: Path, tmp_path: Path) -> Non
     assert CliRunner().invoke(cli, ["tidy", str(tree), "--apply"]).exit_code == 0
     assert ".playwright-mcp/page.yml" not in _git(tree, "ls-files").split()
     assert ".playwright-mcp/page.yml" in _git(tmp_vault, "ls-files").split()
+
+
+def test_immutable_paths_and_declared_mirrors(tmp_vault: Path) -> None:
+    body = "A delivered research brief, long enough to count as content. " * 2
+    (tmp_vault / "research" / "work" / "r1" / "final").mkdir(parents=True)
+    (tmp_vault / "research" / "work" / "r1" / "final" / "brief.md").write_text(body)
+    (tmp_vault / "wiki" / "syntheses" / "brief.md").write_text(body)
+    (tmp_vault / "raw" / "papers" / "source.md").write_text("original\n")
+    with (tmp_vault / "domain.yaml").open("a") as stream:
+        stream.write("\nhygiene:\n  declared: [research]\n  mirrors: ['research/work/*/final/*']\n")
+    _git(tmp_vault, "init", "-q")
+    _git(tmp_vault, "add", "-A")
+    _git(tmp_vault, "commit", "-qm", "add")
+    clean = audit(tmp_vault)
+    assert clean.count("duplicate-note") == 0  # the delivery copy is declared
+    assert clean.count("immutable-changed") == 0
+
+    (tmp_vault / "raw" / "papers" / "source.md").write_text("edited\n")
+    pending = [f for f in audit(tmp_vault).findings if f.code == "immutable-changed"]
+    assert [f.level for f in pending] == ["error"]
+
+    _git(tmp_vault, "commit", "-qam", "edit a source")
+    history = [f for f in audit(tmp_vault).findings if f.code == "immutable-changed"]
+    assert [f.level for f in history] == ["warning"]
+    assert "raw/papers/source.md" in history[0].message
+
+
+def test_project_level_claude_gaps_are_advisory(tmp_vault: Path) -> None:
+    from domain_generator.core.vault import Vault
+
+    (tmp_vault / "projects" / "third-party" / ".git").mkdir(parents=True)
+    vault = Vault(tmp_vault)
+    assert vault.validate() == (True, [])
+    assert vault.cascade_warnings() == ["Missing CLAUDE.md in project: projects/third-party/"]
+    (tmp_vault / "projects" / "CLAUDE.md").unlink()
+    assert vault.validate()[0] is False

@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   enforce the one-way link contract.
 - `domain audit` and `domain tidy` for vault hygiene, with a `hygiene` block
   in `domain.yaml` (`declared`, `absent`, `protected`). See `docs/hygiene.md`.
+- `hygiene.immutable` and `hygiene.mirrors`; `sealed` members in a meta domain.
 - `domain init --into-existing`, and for the meta archetype `--personal`,
   `--area` and `--mount`.
 - v2 archetype system (`kb`, `crm`), bundled cookiecutter templates,
@@ -25,7 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `domain convert` is additive for every format: it repairs v2 vaults and v1
   domains in place and converts unmanaged directories to v2.
-- `domain validate` honours `hygiene.absent`.
+- `domain validate` honours `hygiene.absent`, and reports a missing CLAUDE.md
+  inside a project or project group as advisory instead of failing.
 
 ## [0.2.0]
 

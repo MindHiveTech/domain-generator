@@ -70,6 +70,7 @@ class MemberDomain:
     mount: str = "selective"
     exclude: list[str] = field(default_factory=list)
     allow_backlinks: list[str] = field(default_factory=list)
+    sealed: bool = False
 
     def resolve(self, root: Path) -> Path:
         """Absolute path of the member domain."""
@@ -93,6 +94,8 @@ class MemberDomain:
             data["exclude"] = list(self.exclude)
         if self.allow_backlinks:
             data["allow_backlinks"] = list(self.allow_backlinks)
+        if self.sealed:
+            data["sealed"] = True
         return data
 
 
@@ -150,6 +153,7 @@ def load_registry(root: Union[Path, str]) -> Registry:
                 mount=mount,
                 exclude=[str(x) for x in raw.get("exclude") or []],
                 allow_backlinks=[str(x) for x in raw.get("allow_backlinks") or []],
+                sealed=bool(raw.get("sealed", False)),
             )
         )
     return Registry(mount_dir=str(data.get("mount_dir") or DEFAULT_MOUNT_DIR), domains=members)
@@ -421,6 +425,15 @@ def _portal_block(root: Path, registry: Registry, member: MemberDomain) -> str:
         f"| Mount | `{mount_prefix}/` ({member.mount}) |" if mounted else "| Mount | not mounted |",
         f"| Open in its own vault | [{target.name}]({obsidian_uri(target.name)}) |",
         "",
+    ]
+    if member.sealed:
+        lines += [
+            "> [!warning] Sealed domain",
+            "> Nothing from this domain is restated outside it. Link to its notes;",
+            "> do not quote, summarise or copy their content into this vault.",
+            "",
+        ]
+    lines += [
         "## Entry points",
         "",
     ]
@@ -687,9 +700,10 @@ def check_isolation(
             continue
         duplicate_of = member_hashes.get(hashlib.md5(data, usedforsecurity=False).hexdigest())
         if duplicate_of and len(data) > 64:
+            owner = registry.get(duplicate_of.split(":", 1)[0])
             findings.append(
                 Finding(
-                    "warning",
+                    "error" if owner is not None and owner.sealed else "warning",
                     "copied-content",
                     duplicate_of.split(":", 1)[0],
                     relative,
