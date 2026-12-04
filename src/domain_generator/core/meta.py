@@ -546,6 +546,33 @@ def build_atlas(root: Union[Path, str], registry: Registry) -> list[Path]:
     return written
 
 
+def retire_portal(root: Union[Path, str], slug: str, note: str = "") -> bool:
+    """Replace a removed member's generated block with a retirement notice.
+
+    The portal note is kept as a record, but its generated links would point
+    into a mount that no longer exists, so they are dropped.
+
+    Returns:
+        True when a portal existed and was rewritten.
+    """
+    page = Path(root) / "atlas" / f"{slug}.md"
+    if not page.exists():
+        return False
+    lines = [
+        ATLAS_BEGIN,
+        "",
+        "> [!warning] No longer a member domain",
+        f"> Removed from `domains.yaml` on {date.today().isoformat()}; it is not mounted here.",
+    ]
+    if note:
+        lines.append(f"> {note}")
+    lines += ["", ATLAS_END]
+    page.write_text(
+        _replace_block(page.read_text(encoding="utf-8"), "\n".join(lines)), encoding="utf-8"
+    )
+    return True
+
+
 # ── Isolation checks ────────────────────────────────────────────
 
 _LINK_RE = re.compile(r"\[\[([^\]|#^]+)")

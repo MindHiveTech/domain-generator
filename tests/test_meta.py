@@ -174,7 +174,10 @@ def test_add_sync_and_remove(meta: Path) -> None:
     assert runner.invoke(cli, ["meta", "remove", "beta"]).exit_code == 0
     assert not (meta / "domains" / "beta").exists()
     assert (meta.parent / "beta" / "CLAUDE.md").is_file()
-    assert (meta / "atlas" / "beta.md").is_file()
+    portal = (meta / "atlas" / "beta.md").read_text()
+    assert "No longer a member domain" in portal
+    assert "domains/beta/" not in portal
+    assert check_isolation(meta, load_registry(meta)) == []
 
 
 def test_add_rejects_bad_targets(meta: Path) -> None:
