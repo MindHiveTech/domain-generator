@@ -18,9 +18,9 @@ def is_git_repo(path: Union[Path, str]) -> bool:
         path: Directory path to check
 
     Returns:
-        True if .git directory exists
+        True if .git exists (a directory, or a file in a linked worktree)
     """
-    return (Path(path) / ".git").is_dir()
+    return (Path(path) / ".git").exists()
 
 
 def git_init(path: Union[Path, str]) -> None:

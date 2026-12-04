@@ -152,3 +152,17 @@ def test_audit_unmanaged_directory(tmp_path: Path) -> None:
     result = CliRunner().invoke(cli, ["audit", str(tmp_path)])
     assert result.exit_code == 0, result.output
     assert audit(tmp_path).count("broken-link") == 1
+
+
+def test_tidy_works_in_a_linked_worktree(tmp_vault: Path, tmp_path: Path) -> None:
+    """Migrations run in a worktree, where .git is a file rather than a directory."""
+    _messy(tmp_vault)
+    _git(tmp_vault, "init", "-q")
+    _git(tmp_vault, "add", "-A", "-f")
+    _git(tmp_vault, "commit", "-qm", "all")
+    tree = tmp_path / "tree"
+    _git(tmp_vault, "worktree", "add", "-q", str(tree), "-b", "chore/hygiene")
+    assert audit(tree).count("tracked-junk") == 1
+    assert CliRunner().invoke(cli, ["tidy", str(tree), "--apply"]).exit_code == 0
+    assert ".playwright-mcp/page.yml" not in _git(tree, "ls-files").split()
+    assert ".playwright-mcp/page.yml" in _git(tmp_vault, "ls-files").split()
