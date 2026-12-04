@@ -63,6 +63,30 @@ def _available_archetypes() -> list[str]:
     help="With --legacy: add a Markdown wiki and source collection.",
 )
 @click.option(
+    "--into-existing",
+    is_flag=True,
+    default=False,
+    help="Scaffold into an existing directory, keeping every file already there",
+)
+@click.option(
+    "--personal/--no-personal",
+    default=False,
+    help="Meta archetype: add self/ and programs/ for a personal operating vault",
+)
+@click.option(
+    "--area",
+    "areas",
+    multiple=True,
+    help="Meta archetype: subject area to create a wiki hub for (repeatable)",
+)
+@click.option(
+    "--mount",
+    "mounts",
+    multiple=True,
+    type=click.Path(exists=True, file_okay=False),
+    help="Meta archetype: member domain to register and mount (repeatable)",
+)
+@click.option(
     "--no-git",
     is_flag=True,
     default=False,
@@ -78,6 +102,10 @@ def init(
     template: Optional[str],
     legacy: bool,
     wiki: bool,
+    into_existing: bool,
+    personal: bool,
+    areas: tuple[str, ...],
+    mounts: tuple[str, ...],
     no_git: bool,
 ) -> None:
     """Initialize a new domain.
@@ -89,6 +117,7 @@ def init(
     Available archetypes:
         kb   - Knowledge Base (default): raw/, wiki/, content/, specs/, standards/
         crm  - CRM: pipeline/, contacts/, interactions/, playbooks/
+        meta - Meta Domain: domains/ (mounts of other vaults), atlas/, wiki/, syntheses/
 
     Use --legacy for the old v1 format.
     """
@@ -96,7 +125,7 @@ def init(
     slug = name.lower().replace(" ", "-").replace("_", "-")
     domain_path = Path.cwd() / slug
 
-    if domain_path.exists():
+    if domain_path.exists() and not into_existing:
         error(f"Directory already exists: {domain_path}")
         raise click.Abort()
 
@@ -141,6 +170,11 @@ def init(
         "include_github_workflows": "no",
         "license": "none",
     }
+    if schema is not None and schema.name == "meta":
+        extra_context["include_personal"] = "yes" if personal else "no"
+    elif personal or areas or mounts:
+        error("--personal, --area and --mount require --archetype meta")
+        raise click.Abort()
 
     try:
         label = "domain" if legacy else f"{schema.display_name} vault" if schema else "vault"
@@ -151,6 +185,8 @@ def init(
             no_input=True,
             extra_context=extra_context,
             output_dir=str(Path.cwd()),
+            overwrite_if_exists=into_existing,
+            skip_if_file_exists=into_existing,
         )
 
         result_path = Path(result)
@@ -160,6 +196,9 @@ def init(
 
         # Fix the creation date placeholder
         _fix_dates(result_path, today)
+
+        if schema is not None and schema.name == "meta":
+            _finish_meta(result_path, list(areas), [str(Path(m).resolve()) for m in mounts])
 
         # Initialize git
         if not no_git:
@@ -176,6 +215,30 @@ def init(
     except Exception as e:
         error(f"Failed to initialize: {e}")
         raise click.Abort()
+
+
+def _finish_meta(path: Path, areas: list[str], mounts: list[str]) -> None:
+    """Create area hubs, register and mount members, and build the atlas."""
+    from domain_generator.core.meta import (
+        add_member,
+        build_atlas,
+        create_area_hubs,
+        load_registry,
+        record_areas,
+        save_registry,
+        sync_mounts,
+    )
+
+    if areas:
+        create_area_hubs(path, areas)
+        record_areas(path, areas)
+    registry = load_registry(path)
+    for mount in mounts:
+        member = add_member(path, registry, mount)
+        info(f"Registered member domain: {member.slug}")
+    save_registry(path, registry)
+    sync_mounts(path, registry)
+    build_atlas(path, registry)
 
 
 def _fix_dates(path: Path, date_str: str) -> None:

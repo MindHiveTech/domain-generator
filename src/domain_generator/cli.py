@@ -5,6 +5,7 @@ import click
 from domain_generator import __version__
 from domain_generator.commands.add_group import add_group
 from domain_generator.commands.add_project import add_project
+from domain_generator.commands.audit import audit_cmd, tidy_cmd
 from domain_generator.commands.convert import convert
 from domain_generator.commands.import_all import import_all
 from domain_generator.commands.move_project import move_project
@@ -14,6 +15,7 @@ from domain_generator.commands.ingest import ingest
 from domain_generator.commands.init import init
 from domain_generator.commands.lint import lint
 from domain_generator.commands.log_cmd import log_cmd
+from domain_generator.commands.meta import meta
 from domain_generator.commands.migrate import migrate
 from domain_generator.commands.move_deal import move_deal
 from domain_generator.commands.pipeline import pipeline
@@ -43,6 +45,9 @@ def cli(ctx: click.Context, verbose: bool) -> None:
         domain validate                    # Validate structure
         domain ingest article.md           # Ingest source material
         domain standards show              # Show standards files
+        domain init hub --archetype meta   # Create a meta domain
+        domain meta add ../other-vault     # Mount a member domain
+        domain audit                       # Hygiene report
     """
     if ctx.invoked_subcommand is None:
         click.echo(ctx.get_help())
@@ -68,6 +73,9 @@ cli.add_command(sync)
 cli.add_command(standards)
 cli.add_command(status)
 cli.add_command(validate)
+cli.add_command(meta)
+cli.add_command(audit_cmd, name="audit")
+cli.add_command(tidy_cmd, name="tidy")
 
 
 if __name__ == "__main__":

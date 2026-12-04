@@ -231,6 +231,62 @@ CRM_SCHEMA = ArchetypeSchema(
 )
 
 
+META_SCHEMA = ArchetypeSchema(
+    name="meta",
+    display_name="Meta Domain",
+    description=(
+        "Aggregating vault that mounts other isolated domains, links into them one-way, "
+        "and keeps its own wiki for cross-domain synthesis"
+    ),
+
+    dirs=("domains", "atlas", "raw", "wiki", "syntheses", "projects", "output", "inbox"),
+    subdirs={
+        "raw": ("articles", "papers", "transcripts", "programs", "datasets", "assets"),
+        "wiki": ("areas", "concepts", "entities", "protocols", "comparisons", "glossary"),
+        "syntheses": ("cross-domain", "reviews"),
+        "output": ("reports",),
+    },
+    required_files=(
+        "domain.yaml", "domains.yaml", "CLAUDE.md", "AGENTS.md",
+        "index.md", "log.md", ".gitignore",
+    ),
+    # A mount is a symlink, which git treats as a file: "domains/*/" would not ignore it.
+    gitignore_patterns=("projects/*/", "domains/*", "output/"),
+
+    has_standards=False,
+    has_wiki=True,
+    has_ingest=True,
+    has_specs=False,
+    has_log=True,
+    has_index=True,
+
+    ingest_dir="raw",
+    ingest_valid_types=("articles", "papers", "transcripts", "programs", "datasets", "assets"),
+    ingest_extension_map={
+        ".md": "articles", ".txt": "articles", ".html": "articles",
+        ".pdf": "papers", ".tex": "papers",
+        ".csv": "datasets", ".json": "datasets", ".jsonl": "datasets",
+        ".tsv": "datasets", ".yaml": "datasets", ".yml": "datasets",
+        ".png": "assets", ".jpg": "assets", ".jpeg": "assets",
+        ".gif": "assets", ".svg": "assets", ".webp": "assets",
+        ".mp3": "assets", ".mp4": "assets", ".wav": "assets",
+    },
+
+    index_scan_dir="wiki",
+    index_file="index.md",
+
+    status_metrics=(
+        ("Domain portals", "atlas", "*.md"),
+        ("Raw sources", "raw", "*.md"),
+        ("Wiki pages", "wiki", "*.md"),
+        ("Syntheses", "syntheses", "*.md"),
+        ("Inbox", "inbox", "*.md"),
+    ),
+
+    log_categories=("ingest", "query", "synthesis", "review", "domain", "maintenance"),
+)
+
+
 # ── Registry ────────────────────────────────────────────────────
 
 
@@ -296,3 +352,4 @@ def load_archetype_for_vault(vault_path: Union[Path, str]) -> ArchetypeSchema:
 # Auto-register built-in archetypes
 register_archetype(KB_SCHEMA)
 register_archetype(CRM_SCHEMA)
+register_archetype(META_SCHEMA)

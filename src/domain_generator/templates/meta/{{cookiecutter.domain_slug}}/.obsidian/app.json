@@ -1,0 +1,21 @@
+{
+  "spellcheck": true,
+  "showLineNumber": true,
+  "strictLineBreaks": false,
+  "useMarkdownLinks": false,
+  "showFrontmatter": true,
+  "indentUnit": 2,
+  "tabSize": 2,
+  "useTab": false,
+  "lineWrapByDefault": true,
+  "promptDelete": true,
+  "alwaysUpdateLinks": false,
+  "attachmentFolderPath": "raw/assets",
+  "newFileLocation": "folder",
+  "newFileFolderPath": "inbox",
+  "newLinkFormat": "absolute",
+  "userIgnoreFilters": ["projects/", "output/"],
+  "showInlineTitle": true,
+  "showBreadcrumbs": true,
+  "showStatusBar": true
+}

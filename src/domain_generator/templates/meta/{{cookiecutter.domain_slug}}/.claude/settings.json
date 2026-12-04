@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(/domains/**)",
+      "Write(/domains/**)",
+      "NotebookEdit(/domains/**)"
+    ]
+  }
+}

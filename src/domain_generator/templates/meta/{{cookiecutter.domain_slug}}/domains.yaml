@@ -1,0 +1,6 @@
+# Member domains of this meta domain. Managed by `domain meta`.
+# Links are one-way: this vault may link into a member, never the reverse.
+# After editing by hand, run `domain meta sync`.
+version: 1
+mount_dir: domains
+domains: []

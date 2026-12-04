@@ -220,3 +220,35 @@ def get_remote_url(path: Union[Path, str]) -> Optional[str]:
     except subprocess.CalledProcessError:
         pass
     return None
+
+
+def git_lines(path: Union[Path, str], *args: str) -> list[str]:
+    """Run a read-only git command and return its non-empty output lines.
+
+    Returns an empty list when the command fails (for example outside a repo).
+    """
+    result = subprocess.run(
+        ["git", *args],
+        cwd=str(path),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        return []
+    return [line for line in result.stdout.splitlines() if line]
+
+
+def git_untrack(path: Union[Path, str], files: list[str]) -> None:
+    """Stop tracking files without deleting them from the working tree."""
+    for start in range(0, len(files), 200):
+        try:
+            subprocess.run(
+                ["git", "rm", "--cached", "--quiet", "--", *files[start : start + 200]],
+                cwd=str(path),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+        except subprocess.CalledProcessError as e:
+            raise GitError(f"Failed to untrack files: {e.stderr}") from e
