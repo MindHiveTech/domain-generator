@@ -31,7 +31,9 @@ src/domain_generator/
 │   ├── standards.py     # domain standards (show/validate/cascade/init)
 │   ├── index_cmd.py     # domain index (rebuild wiki index)
 │   ├── log_cmd.py       # domain log (append to log.md)
-│   └── ingest.py        # domain ingest (copy to raw/)
+│   ├── ingest.py        # domain ingest (copy to raw/)
+│   ├── meta.py          # domain meta (members of a meta domain)
+│   └── audit.py         # domain audit / domain tidy (hygiene)
 ├── core/                # Core logic
 │   ├── config.py        # v1 DomainConfig loading/validation
 │   ├── vault_config.py  # v2 VaultConfig loading/validation
@@ -42,9 +44,12 @@ src/domain_generator/
 │   ├── migration.py     # v1 -> v2 migration engine
 │   ├── claude_cascade.py # CLAUDE.md cascade generation/validation
 │   ├── standards.py     # Standards cascade resolution
+│   ├── archetype.py     # Archetype schemas and registry (kb, crm, meta)
+│   ├── meta.py          # Meta domain: registry, mounts, atlas, isolation
+│   ├── hygiene.py       # Audit engine and safe tidy actions
 │   └── git_ops.py       # Git operation helpers
 ├── templates/           # Bundled templates (included as package data)
-│   ├── vault/           # v2 cookiecutter template
+│   ├── kb/ crm/ meta/   # v2 cookiecutter templates, one per archetype
 │   ├── domain-legacy/   # v1 cookiecutter template
 │   ├── claude/          # CLAUDE.md Jinja2 cascade templates
 │   └── project-scaffolds/ # python, node, generic scaffolds
@@ -115,7 +120,9 @@ ruff format src/
 7. **Testing**: Write tests for all new functionality. Use `tmp_vault` fixture for v2, `tmp_domain` for v1.
 8. **No Emojis**: Output should not contain emojis.
 9. **Templates**: Cookiecutter templates live in `src/domain_generator/templates/`. Use `templates/__init__.py` helpers to access them.
-10. **Naming**: Use "project" terminology everywhere (not "repo"). On-disk directory is `projects/`.
+10. **Tidy never moves notes**: `domain tidy` may create directories, edit .gitignore and untrack runtime state. Anything that moves, renames or deletes a note stays a reviewed, manual change.
+11. **Meta domains never write into members**: code under `core/meta.py` may only create or remove symlinks.
+12. **Naming**: Use "project" terminology everywhere (not "repo"). On-disk directory is `projects/`.
 
 ## Test Fixtures
 
