@@ -14,7 +14,7 @@ pip install domain-generator
 Or install from source for development:
 
 ```bash
-git clone https://github.com/yourusername/domain-generator.git
+git clone https://github.com/MindHiveTech/domain-generator.git
 cd domain-generator
 pip install -e ".[dev]"
 ```
@@ -27,10 +27,18 @@ Use `domain init` to create a new domain with the standard directory structure:
 domain init my-workspace --description "My project workspace" --author "Your Name"
 ```
 
+The wiki is enabled by default; `--no-wiki` skips it. For installation, repair,
+and separate-repository commits, see [Workspace setup](workspace-setup.md).
+
 This creates:
 
 ```
 my-workspace/
+  raw/
+  wiki/
+    index.md
+    log.md
+  AGENTS.md
   domain.yaml
   CLAUDE.md
   .gitignore

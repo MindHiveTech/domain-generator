@@ -5,15 +5,15 @@ from pathlib import Path
 import click
 
 from domain_generator.core.config import create_default_config, save_config
-from domain_generator.core.migration import execute_migration, plan_migration
+from domain_generator.core.archetype import load_archetype_for_vault
+from domain_generator.core.scaffold import scaffold_workspace
 from domain_generator.core.vault_config import create_default_vault_config, save_vault_config
 from domain_generator.core.versioning import detect_format
-from domain_generator.utils.console import error, info, success, warning
+from domain_generator.utils.console import error, info, success
 from domain_generator.utils.paths import (
     VAULT_DIRS,
     VAULT_SUBDIRS,
     ensure_dir,
-    is_domain,
     is_obsidian_vault,
 )
 
@@ -26,15 +26,22 @@ from domain_generator.utils.paths import (
     default=False,
     help="Convert to v1 domain format instead of v2 vault",
 )
-def convert(path: str, legacy: bool) -> None:
+@click.option(
+    "--wiki/--no-wiki",
+    default=True,
+    show_default=True,
+    help="For v1 domains: add a Markdown wiki and source collection.",
+)
+def convert(path: str, legacy: bool, wiki: bool) -> None:
     """Convert existing directory to a domain.
 
     Converts an empty directory, Obsidian vault, or other directory
     into a valid domain. By default creates v2 vault structure.
     Use --legacy for v1 format.
 
-    If the directory is already a v1 domain, suggests 'domain migrate'
-    to upgrade it to v2.
+    Conversion is additive and repeatable: an existing v1 domain or v2
+    vault has its missing structure repaired without replacing files.
+    For a v1 domain, 'domain migrate' upgrades it to v2.
     """
     domain_path = Path(path).resolve()
 
@@ -48,22 +55,36 @@ def convert(path: str, legacy: bool) -> None:
 
     fmt = detect_format(domain_path)
 
-    # Already a v2 vault
     if fmt == "v2":
-        success("This is already a v2 vault.")
+        _repair_v2(domain_path)
         return
 
-    # Already a v1 domain — suggest migrate instead
-    if fmt == "v1" and not legacy:
-        warning("This is already a v1 domain.")
-        info("To upgrade to v2 vault format, run: domain migrate")
-        info("To keep as v1, this is already valid.")
+    if fmt == "v1" or legacy:
+        if fmt == "v1":
+            info("This is already a v1 domain; repairing missing structure.")
+        _convert_to_v1(domain_path, wiki=wiki)
+        if fmt == "v1" and not legacy:
+            info("To upgrade to v2 vault format, run: domain migrate")
         return
 
-    if legacy:
-        _convert_to_v1(domain_path)
-    else:
-        _convert_to_v2(domain_path)
+    _convert_to_v2(domain_path)
+
+
+def _repair_v2(domain_path: Path) -> None:
+    """Create directories the vault's archetype expects, replacing nothing."""
+    schema = load_archetype_for_vault(domain_path)
+    created = 0
+    wanted = list(schema.dirs) + [
+        f"{parent}/{child}" for parent, children in schema.subdirs.items() for child in children
+    ]
+    for relative in wanted:
+        target = domain_path / relative
+        if not target.is_dir():
+            ensure_dir(target)
+            created += 1
+    success("This is already a v2 vault.")
+    if created:
+        info(f"Repaired {created} missing director{'y' if created == 1 else 'ies'}")
 
 
 def _convert_to_v2(domain_path: Path) -> None:
@@ -169,13 +190,9 @@ def _convert_to_v2(domain_path: Path) -> None:
         raise click.Abort()
 
 
-def _convert_to_v1(domain_path: Path) -> None:
-    """Convert a directory to v1 domain structure (legacy behavior)."""
+def _convert_to_v1(domain_path: Path, *, wiki: bool = True) -> None:
+    """Convert or repair a v1 domain structure, preserving existing files."""
     is_vault = is_obsidian_vault(domain_path)
-
-    if is_domain(domain_path):
-        warning("This is already a valid domain")
-        return
 
     info(f"Converting {domain_path} to v1 domain...")
     if is_vault:
@@ -218,6 +235,10 @@ def _convert_to_v1(domain_path: Path) -> None:
                 ".domain/\nprojects/*/\n__pycache__/\n*.py[cod]\n"
                 ".vscode/\n.idea/\n.DS_Store\n"
             )
+
+        scaffold_workspace(domain_path, wiki=wiki)
+        if wiki and (domain_path / "AGENTS.md").exists():
+            info("Wiki workflow: docs/wiki-workflow.md; existing agent instructions preserved")
 
         success(f"Successfully converted to domain: {domain_path}")
         if is_vault:

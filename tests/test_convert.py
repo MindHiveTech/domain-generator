@@ -54,6 +54,7 @@ def test_convert_already_v1_domain_suggests_migrate(tmp_domain: Path) -> None:
 
     assert result.exit_code == 0
     assert "already a v1 domain" in result.output.lower()
+    assert "converted" in result.output.lower()
     assert "migrate" in result.output.lower()
 
 

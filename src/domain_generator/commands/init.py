@@ -9,6 +9,7 @@ from typing import Optional
 import click
 
 from domain_generator.core.archetype import get_archetype, list_archetypes
+from domain_generator.core.scaffold import scaffold_workspace
 from domain_generator.templates import get_template_path
 from domain_generator.utils.console import error, info, success
 
@@ -56,6 +57,12 @@ def _available_archetypes() -> list[str]:
     help="Create a v1 (legacy) domain instead of v2 vault",
 )
 @click.option(
+    "--wiki/--no-wiki",
+    default=True,
+    show_default=True,
+    help="With --legacy: add a Markdown wiki and source collection.",
+)
+@click.option(
     "--no-git",
     is_flag=True,
     default=False,
@@ -70,6 +77,7 @@ def init(
     archetype: str,
     template: Optional[str],
     legacy: bool,
+    wiki: bool,
     no_git: bool,
 ) -> None:
     """Initialize a new domain.
@@ -146,6 +154,9 @@ def init(
         )
 
         result_path = Path(result)
+
+        if legacy:
+            scaffold_workspace(result_path, wiki=wiki)
 
         # Fix the creation date placeholder
         _fix_dates(result_path, today)

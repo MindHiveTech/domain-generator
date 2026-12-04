@@ -1,6 +1,7 @@
 """Tests for domain lint command."""
 
 import os
+from datetime import date
 from pathlib import Path
 
 from click.testing import CliRunner
@@ -26,7 +27,7 @@ def test_lint_clean_vault(tmp_vault: Path):
     """No issues on well-formed page."""
     _write_wiki_page(tmp_vault, "concepts", "good-page",
         'title: "Good Page"\ntags: [test]\nsources:\n  - "[[raw/articles/source.md]]"\n'
-        'created: 2026-01-01\nupdated: 2026-04-13\ntldr: "A good summary"')
+        f'created: 2026-01-01\nupdated: {date.today().isoformat()}\ntldr: "A good summary"')
 
     runner = CliRunner()
     old_cwd = os.getcwd()
