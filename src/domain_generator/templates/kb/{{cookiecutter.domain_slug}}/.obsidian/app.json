@@ -1,0 +1,20 @@
+{
+  "spellcheck": true,
+  "showLineNumber": true,
+  "strictLineBreaks": false,
+  "useMarkdownLinks": false,
+  "showFrontmatter": true,
+  "indentUnit": 2,
+  "tabSize": 2,
+  "useTab": false,
+  "lineWrapByDefault": true,
+  "promptDelete": true,
+  "theme": "obsidian",
+  "alwaysUpdateLinks": true,
+  "attachmentFolderPath": "raw/assets",
+  "newFileLocation": "root",
+  "newLinkFormat": "relative",
+  "showInlineTitle": true,
+  "showBreadcrumbs": true,
+  "showStatusBar": true
+}

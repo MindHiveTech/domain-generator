@@ -1,0 +1,51 @@
+# Project directories (independent git repos)
+projects/*/
+!projects/.gitkeep
+
+# Obsidian
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/plugins/
+.obsidian/community-plugins.json
+.trash/
+
+# Domain internals
+.domain/cache/
+
+# OS files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/settings.json
+.idea/
+
+# Generated assets (optional - uncomment to ignore)
+# content/assets/*.pdf
+# content/assets/*.pptx
+# content/assets/*.png
+# content/assets/*.jpg
+
+# Node modules (if using node-based tools)
+node_modules/
+package-lock.json
+yarn.lock
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Temporary files
+*.tmp
+*.bak
+.temp/

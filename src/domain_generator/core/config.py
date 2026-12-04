@@ -1,5 +1,7 @@
 """Domain configuration loading and validation."""
 
+from __future__ import annotations
+
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -12,7 +14,7 @@ from domain_generator.utils.console import error
 
 @dataclass
 class DomainConfig:
-    """Domain configuration."""
+    """Domain configuration (v1 schema)."""
 
     name: str
     description: str = ""
@@ -31,7 +33,12 @@ class DomainConfig:
 
 
 def load_config(path: Union[Path, str]) -> Optional[DomainConfig]:
-    """Load and parse domain.yaml.
+    """Load and parse domain.yaml as a v1 DomainConfig.
+
+    For v2 vaults, use vault_config.load_vault_config() instead.
+    This function always returns a DomainConfig (v1), even if the file
+    has schema_version: "2" — use detect_schema_version() first to
+    determine which loader to call.
 
     Args:
         path: Path to domain.yaml file
@@ -58,6 +65,9 @@ def load_config(path: Union[Path, str]) -> Optional[DomainConfig]:
         name = data.get("name", "")
         description = data.get("description", "")
         author = data.get("author", "")
+        # Handle author being a dict (v2 format) when loaded via v1 loader
+        if isinstance(author, dict):
+            author = author.get("name", "")
         organization = data.get("organization", "")
         created = data.get("created", "")
         last_updated = data.get("last_updated", "")
@@ -76,10 +86,10 @@ def load_config(path: Union[Path, str]) -> Optional[DomainConfig]:
         return DomainConfig(
             name=name,
             description=description,
-            author=author,
-            organization=organization,
-            created=created,
-            last_updated=last_updated,
+            author=str(author) if author else "",
+            organization=str(organization) if organization else "",
+            created=str(created) if created else "",
+            last_updated=str(last_updated) if last_updated else "",
             extra_fields=extra_fields,
         )
     except yaml.YAMLError:

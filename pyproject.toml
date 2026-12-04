@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "domain-generator"
-version = "0.1.0"
+version = "0.2.0"
 description = "CLI tool for managing domain workspaces (Obsidian vaults that organize projects, documentation, content, and notes)"
 readme = "README.md"
 license = "MIT"
@@ -35,9 +35,22 @@ package-dir = {"" = "src"}
 [tool.setuptools.packages]
 find = {where = ["src"]}
 
+[tool.setuptools.package-data]
+domain_generator = [
+    "templates/**/*",
+    "templates/**/.gitkeep",
+    "templates/**/.gitignore",
+    "templates/**/cookiecutter.json",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--cov=src/domain_generator --cov-report=term --cov-report=html"
+
+[tool.coverage.run]
+omit = [
+    "src/domain_generator/templates/*",
+]
 
 [tool.ruff]
 line-length = 100

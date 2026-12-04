@@ -1,13 +1,20 @@
 """domain init command."""
 
+import os
+import subprocess
+from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
 import click
 
-from domain_generator.core.config import create_default_config, save_config
+from domain_generator.core.archetype import get_archetype, list_archetypes
+from domain_generator.templates import get_template_path
 from domain_generator.utils.console import error, info, success
-from domain_generator.utils.paths import ensure_dir
+
+
+def _available_archetypes() -> list[str]:
+    return [a.name for a in list_archetypes()]
 
 
 @click.command()
@@ -23,155 +30,179 @@ from domain_generator.utils.paths import ensure_dir
     help="Author name",
 )
 @click.option(
+    "--author-email",
+    default="",
+    help="Author email",
+)
+@click.option(
     "--organization",
     default="",
     help="Organization name",
 )
 @click.option(
+    "--archetype",
+    default="kb",
+    help="Vault archetype (e.g., kb, crm). Use 'domain init --help' to see available types.",
+)
+@click.option(
     "--template",
     default=None,
-    help="Path to custom cookiecutter template",
+    help="Path to custom cookiecutter template (overrides --archetype)",
+)
+@click.option(
+    "--legacy",
+    is_flag=True,
+    default=False,
+    help="Create a v1 (legacy) domain instead of v2 vault",
+)
+@click.option(
+    "--no-git",
+    is_flag=True,
+    default=False,
+    help="Skip git initialization",
 )
 def init(
     name: str,
     description: str,
     author: str,
+    author_email: str,
     organization: str,
+    archetype: str,
     template: Optional[str],
+    legacy: bool,
+    no_git: bool,
 ) -> None:
     """Initialize a new domain.
 
     Creates a new domain directory with the specified name and structure.
+    By default creates a v2 Knowledge Base vault.
+
+    \b
+    Available archetypes:
+        kb   - Knowledge Base (default): raw/, wiki/, content/, specs/, standards/
+        crm  - CRM: pipeline/, contacts/, interactions/, playbooks/
+
+    Use --legacy for the old v1 format.
     """
-    domain_path = Path.cwd() / name
+    # Generate slug from name
+    slug = name.lower().replace(" ", "-").replace("_", "-")
+    domain_path = Path.cwd() / slug
 
     if domain_path.exists():
         error(f"Directory already exists: {domain_path}")
         raise click.Abort()
 
+    # Validate archetype
+    if not legacy and template is None:
+        try:
+            schema = get_archetype(archetype)
+        except KeyError:
+            available = ", ".join(_available_archetypes())
+            error(f"Unknown archetype: {archetype}. Available: {available}")
+            raise click.Abort()
+    else:
+        schema = None
+
     try:
-        # Create domain directory
-        domain_path.mkdir(parents=True, exist_ok=True)
+        from cookiecutter.main import cookiecutter as run_cookiecutter
+    except ImportError:
+        error("cookiecutter is required but not installed. Run: pip install cookiecutter")
+        raise click.Abort()
 
-        # Create standard directory structure
-        info(f"Creating domain structure in {domain_path}")
-        for subdir in ["docs", "content", "notes", "projects", ".domain"]:
-            ensure_dir(domain_path / subdir)
+    # Determine template path
+    if template is not None:
+        template_path = template
+    elif legacy:
+        template_path = str(get_template_path("domain-legacy"))
+    else:
+        template_path = str(get_template_path(archetype))
 
-        # Create docs/templates
-        ensure_dir(domain_path / "docs" / "templates")
+    # Build context
+    today = datetime.now().strftime("%Y-%m-%d")
+    default_desc = f"A {schema.display_name.lower()} vault" if schema else "A domain"
+    extra_context = {
+        "domain_name": name,
+        "domain_slug": slug,
+        "description": description or default_desc,
+        "author_name": author or "",
+        "author_email": author_email or "",
+        "organization": organization or "",
+        "github_org": "",
+        "github_repo": slug,
+        "include_obsidian_config": "yes",
+        "include_github_workflows": "no",
+        "license": "none",
+    }
 
-        # Create domain.yaml
-        config = create_default_config(
-            name,
-            description=description,
-            author=author,
-            organization=organization,
+    try:
+        label = "domain" if legacy else f"{schema.display_name} vault" if schema else "vault"
+        info(f"Creating {label}: {slug}")
+
+        result = run_cookiecutter(
+            template_path,
+            no_input=True,
+            extra_context=extra_context,
+            output_dir=str(Path.cwd()),
         )
-        save_config(domain_path / "domain.yaml", config)
-        info("Created domain.yaml")
 
-        # Create CLAUDE.md
-        claude_md_content = f"""# CLAUDE.md - {name} Domain
+        result_path = Path(result)
 
-## Domain Overview
+        # Fix the creation date placeholder
+        _fix_dates(result_path, today)
 
-**{name}** is a domain workspace for organizing projects, documentation, and notes.
+        # Initialize git
+        if not no_git:
+            _git_init(result_path)
 
-## Quick Start
-
-- Discover projects: `domain discover`
-- Sync projects: `domain sync`
-- Check status: `domain status`
-- Validate structure: `domain validate`
-
-## Structure
-
-- `docs/` - Documentation and specifications
-- `content/` - Content and articles
-- `notes/` - Notes and research
-- `projects/` - Managed Git repositories
-- `.domain/` - Domain configuration and metadata
-
-## Usage
-
-Navigate to this domain and use:
-- `domain discover` - List all projects
-- `domain status` - Show domain status
-- `domain validate` - Validate domain structure
-
-See README.md for full documentation.
-"""
-        with open(domain_path / "CLAUDE.md", "w") as f:
-            f.write(claude_md_content)
-        info("Created CLAUDE.md")
-
-        # Create .gitignore
-        gitignore_content = """# Domain-generated files
-.domain/
-
-# Project directories (git repos managed by domain)
-projects/*/
-
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.egg-info/
-dist/
-build/
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# OS
-.DS_Store
-Thumbs.db
-"""
-        with open(domain_path / ".gitignore", "w") as f:
-            f.write(gitignore_content)
-        info("Created .gitignore")
-
-        # Create README.md template
-        readme_content = f"""# {name}
-
-{description if description else "A domain workspace"}
-
-## Structure
-
-- **docs/** - Documentation
-- **content/** - Content files
-- **notes/** - Research and notes
-- **projects/** - Managed Git repositories
-
-## Getting Started
-
-```bash
-# See all projects
-domain discover
-
-# Sync projects
-domain sync
-
-# Check status
-domain status
-```
-
-## Projects
-
-"""
-        with open(domain_path / "README.md", "w") as f:
-            f.write(readme_content)
-        info("Created README.md")
-
-        success(f"Domain initialized: {domain_path}")
-        info(f"Author: {author if author else '(not set)'}")
-        info(f"Organization: {organization if organization else '(not set)'}")
+        success(f"{label.title()} initialized: {result_path}")
+        if author:
+            info(f"Author: {author}")
+        if organization:
+            info(f"Organization: {organization}")
+        if schema and schema.name != "kb":
+            info(f"Archetype: {schema.display_name}")
 
     except Exception as e:
-        error(f"Failed to initialize domain: {e}")
+        error(f"Failed to initialize: {e}")
         raise click.Abort()
+
+
+def _fix_dates(path: Path, date_str: str) -> None:
+    """Replace YYYY-MM-DD placeholders with actual date in domain.yaml."""
+    config_path = path / "domain.yaml"
+    if config_path.exists():
+        content = config_path.read_text()
+        content = content.replace('"YYYY-MM-DD"', f'"{date_str}"')
+        content = content.replace("'YYYY-MM-DD'", f'"{date_str}"')
+        content = content.replace("YYYY-MM-DD", date_str)
+        config_path.write_text(content)
+
+    # Also fix log.md if it has a date placeholder
+    log_path = path / "log.md"
+    if log_path.exists():
+        content = log_path.read_text()
+        content = content.replace("YYYY-MM-DD", date_str)
+        log_path.write_text(content)
+
+
+def _git_init(path: Path) -> None:
+    """Initialize git repo and make initial commit."""
+    try:
+        subprocess.run(["git", "init"], cwd=path, check=True, capture_output=True)
+        subprocess.run(["git", "add", "."], cwd=path, check=True, capture_output=True)
+        subprocess.run(
+            ["git", "commit", "-m", "Initial vault scaffold"],
+            cwd=path,
+            check=True,
+            capture_output=True,
+            env={
+                **os.environ,
+                "GIT_AUTHOR_NAME": "domain-generator",
+                "GIT_AUTHOR_EMAIL": "noreply@domain-generator",
+                "GIT_COMMITTER_NAME": "domain-generator",
+                "GIT_COMMITTER_EMAIL": "noreply@domain-generator",
+            },
+        )
+        info("Initialized git repository with initial commit")
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        info("Git initialization skipped (git not available or failed)")

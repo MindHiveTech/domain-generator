@@ -1,0 +1,59 @@
+# CLAUDE.md - {{ name }} Knowledge Base
+
+## Identity
+
+This vault covers **{{ name }}**.{% if description %} {{ description }}{% endif %}
+
+The LLM acts as research librarian, wiki compiler, content factory, and solutions architect.
+
+## Vault Structure
+
+- raw/ -- Immutable sources. Never modify.
+- wiki/ -- LLM-compiled knowledge. LLM owns entirely.
+- content/ -- Generated content artifacts.
+- specs/ -- Development specifications.
+- standards/ -- Hierarchical standards documents.
+- projects/ -- Implementation repositories (.gitignored by vault).
+- output/ -- Ephemeral results.
+
+## Conventions
+
+- Every wiki page has YAML frontmatter: title, tags, sources, created, updated, tldr
+- Use [[wikilinks]] for all cross-references
+- Every claim links back to its source in raw/
+- TLDRs at the top of every article
+- Separate facts, inferences, and open questions with callouts
+
+## Standards Inheritance
+
+Read standards top-down: STANDARDS.md -> standards/global/ -> applicable overrides.
+Projects inherit all standards unless they explicitly override with justification.
+
+## Workflows
+
+### Ingest
+1. Read the new source in raw/
+2. Write/update summary page in wiki/
+3. Update index.md
+4. Update all affected entity and concept pages
+5. Append entry to log.md
+
+### Query
+1. Read index.md to find relevant pages
+2. Read those pages
+3. Synthesize answer with citations
+4. If answer is reusable, file it back into wiki/ or content/
+
+### Content Generation
+1. Identify topic from wiki knowledge
+2. Pull relevant wiki articles
+3. Draft content artifact in content/
+4. Cross-reference against source material for accuracy
+5. File final version and update log.md
+
+### Spec Generation
+1. Pull requirements from wiki
+2. Apply appropriate template from specs/templates/
+3. Draft spec in specs/active/
+4. Cross-reference against wiki for technical accuracy
+5. Flag open questions and dependencies
