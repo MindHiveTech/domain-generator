@@ -46,11 +46,11 @@ COMMON_ROOT = {
 
 # Tool state that should be ignored, never tracked: (path pattern, .gitignore line).
 # Deliberately narrow. Tools also keep real configuration in these directories
-# (.claude-flow/config.yaml, .swarm/schema.sql), and that stays tracked.
+# (.claude-flow/config.yaml, .swarm/schema.sql), and that stays tracked. Agent
+# memory databases are data, not disposable state: they are reported, not untracked.
 JUNK_RULES: tuple[tuple[str, str], ...] = (
     (".playwright-mcp/*", ".playwright-mcp/"),
     (".hive-mind/sessions/*", ".hive-mind/sessions/"),
-    (".swarm/memory.db*", ".swarm/memory.db*"),
     (".swarm/backups/*", ".swarm/backups/"),
     (".claude-flow/data/*", ".claude-flow/data/"),
     (".claude-flow/logs/*", ".claude-flow/logs/"),
@@ -69,8 +69,6 @@ JUNK_RULES: tuple[tuple[str, str], ...] = (
     ("*.pyc", "*.py[cod]"),
     (".DS_Store", ".DS_Store"),
     ("*/.DS_Store", ".DS_Store"),
-    ("memory.db", "memory.db"),
-    ("*/memory.db", "memory.db"),
     ("*.rvf", "*.rvf"),
     ("*.rvf.lock", "*.rvf.lock"),
     ("graphify-out/cache/*", "graphify-out/cache/"),

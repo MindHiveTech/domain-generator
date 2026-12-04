@@ -25,7 +25,8 @@ own agents to decide.
 
 Tool *configuration* is left alone even when it sits beside runtime state:
 `.claude-flow/config.yaml` and `.swarm/schema.sql` stay tracked;
-`.claude-flow/metrics/` and `.swarm/memory.db` do not.
+`.claude-flow/metrics/` and `.playwright-mcp/` do not. Agent memory databases
+(`memory.db`) are data: the audit reports them, tidy leaves them alone.
 
 ## Commands
 
