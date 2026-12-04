@@ -3,8 +3,13 @@ projects/*/
 !projects/.gitkeep
 !projects/CLAUDE.md
 
-# Ephemeral output
-output/
+# Ephemeral output (the directory skeleton is kept so fresh clones validate)
+output/*
+!output/reports/
+!output/charts/
+!output/mini-kbs/
+output/*/*
+!output/*/.gitkeep
 
 # Obsidian
 .obsidian/workspace.json

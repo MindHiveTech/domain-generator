@@ -81,3 +81,23 @@ def test_setup_survives_git_clone(
     assert not (clone / ".domain" / "cache.json").exists()
     assert (clone / "wiki" / "index.md").exists() == wiki
     assert (clone / "AGENTS.md").exists() == wiki
+
+
+@pytest.mark.parametrize("archetype", ["kb", "crm", "meta"])
+def test_v2_vault_survives_git_clone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, archetype: str
+) -> None:
+    """A freshly initialised v2 vault still validates after a clone."""
+    from domain_generator.core.vault import Vault
+
+    monkeypatch.chdir(tmp_path)
+    result = CliRunner().invoke(cli, ["init", "workspace", "--archetype", archetype])
+    assert result.exit_code == 0, result.output
+    (tmp_path / "workspace" / "output").mkdir(exist_ok=True)
+    (tmp_path / "workspace" / "output" / "scratch.md").write_text("ephemeral\n")
+    clone = tmp_path / "clone"
+    subprocess.run(
+        ["git", "clone", str(tmp_path / "workspace"), str(clone)], check=True, capture_output=True
+    )
+    assert Vault(clone).validate() == (True, [])
+    assert not (clone / "output" / "scratch.md").exists()
