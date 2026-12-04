@@ -1,0 +1,58 @@
+# Member domains are mounted as symlinks and never tracked here.
+# (A symlink is a file to git, so "domains/*/" would not ignore it.)
+domains/*
+!domains/README.md
+
+# Project directories (independent git repos)
+projects/*/
+!projects/.gitkeep
+!projects/CLAUDE.md
+
+# Ephemeral output (directory skeleton is kept so fresh clones validate)
+output/*
+!output/reports/
+output/reports/*
+!output/reports/.gitkeep
+
+# Obsidian
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/plugins/
+.obsidian/community-plugins.json
+.trash/
+
+# Agent tooling state
+.claude/settings.local.json
+.claude-flow/
+.hive-mind/
+.swarm/
+.smart-env/
+graphify-out/
+*.db
+*.rvf
+*.rvf.lock
+
+# OS and editors
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/settings.json
+.idea/
+
+# Python / Node
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+
+# Secrets
+.env
+.env.*
+.secrets/
+
+# Temporary files
+*.tmp
+*.bak
+.temp/

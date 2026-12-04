@@ -3,7 +3,7 @@
 import click
 from rich.progress import Progress
 
-from domain_generator.core.domain import Domain, DomainError
+from domain_generator.core.discovery import discover_all_projects
 from domain_generator.core.git_ops import (
     GitError,
     git_fetch,
@@ -26,6 +26,9 @@ def sync(pull: bool, push: bool, sync_all: bool) -> None:
     --pull: Pull from remote
     --push: Push to remote
     --all: Perform sync on all projects (default if no other flag)
+
+    Works with both v1 and v2 layouts, scanning recursively for
+    all git repos under projects/.
     """
     try:
         # Find domain root
@@ -34,8 +37,8 @@ def sync(pull: bool, push: bool, sync_all: bool) -> None:
             error("Not in a domain directory (domain.yaml not found)")
             raise click.Abort()
 
-        domain = Domain(domain_path)
-        projects = domain.projects
+        # Use recursive discovery that handles both flat and grouped layouts
+        projects = discover_all_projects(domain_path)
 
         if not projects:
             warning("No projects found in domain")
@@ -62,36 +65,37 @@ def sync(pull: bool, push: bool, sync_all: bool) -> None:
             task = progress.add_task("[cyan]Syncing...", total=len(projects))
 
             for project in projects:
+                label = project.name
+                if project.group:
+                    label = f"{project.group}/{project.name}"
+
                 try:
                     if action == "fetch":
                         git_fetch(project.path)
-                        # Get updated status
                         status = git_status(project.path)
                         if status["ahead"] > 0 or status["behind"] > 0:
                             results["success"].append(
-                                f"{project.name} (ahead: {status['ahead']}, "
-                                f"behind: {status['behind']})"
+                                f"{label} (ahead: {status['ahead']}, behind: {status['behind']})"
                             )
                         else:
-                            results["success"].append(f"{project.name} (up to date)")
+                            results["success"].append(f"{label} (up to date)")
 
                     elif action == "pull":
                         git_pull(project.path)
-                        results["success"].append(f"{project.name}")
+                        results["success"].append(f"{label}")
 
                     elif action == "push":
-                        # Only push if there are commits ahead
                         status = git_status(project.path)
                         if status["ahead"] > 0:
                             git_push(project.path)
                             results["success"].append(
-                                f"{project.name} (pushed {status['ahead']} commit(s))"
+                                f"{label} (pushed {status['ahead']} commit(s))"
                             )
                         else:
-                            results["success"].append(f"{project.name} (nothing to push)")
+                            results["success"].append(f"{label} (nothing to push)")
 
                 except GitError as e:
-                    results["failed"].append(f"{project.name}: {e}")
+                    results["failed"].append(f"{label}: {e}")
 
                 progress.advance(task)
 
@@ -106,9 +110,8 @@ def sync(pull: bool, push: bool, sync_all: bool) -> None:
             for item in results["failed"]:
                 error(f"  {item}")
 
-    except DomainError as e:
-        error(f"Domain error: {e}")
-        raise click.Abort()
+    except click.Abort:
+        raise
     except Exception as e:
         error(f"Sync failed: {e}")
         raise click.Abort()

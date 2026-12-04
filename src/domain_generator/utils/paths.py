@@ -1,9 +1,18 @@
 """Path utilities for domain-generator."""
 
-from pathlib import Path
-from typing import Optional
+from __future__ import annotations
 
-# List of expected directories in a domain
+from pathlib import Path
+from typing import TYPE_CHECKING, Optional
+
+from domain_generator.core.archetype import KB_SCHEMA
+
+if TYPE_CHECKING:
+    from domain_generator.core.archetype import ArchetypeSchema
+
+# ── v1 Domain Constants ──────────────────────────────────────────
+
+# List of expected directories in a v1 domain
 DOMAIN_DIRS = [
     "docs",
     "content",
@@ -12,12 +21,25 @@ DOMAIN_DIRS = [
     ".domain",
 ]
 
-# Required files in a domain
+# Required files in a v1 domain
 DOMAIN_REQUIRED_FILES = [
     "domain.yaml",
     "CLAUDE.md",
     ".gitignore",
 ]
+
+# ── v2 Vault Constants (derived from KB archetype) ──────────────
+#
+# These are re-exported as lists for backward compatibility.
+# The single source of truth is KB_SCHEMA in core/archetype.py.
+
+VAULT_DIRS: list[str] = list(KB_SCHEMA.dirs)
+VAULT_SUBDIRS: dict[str, list[str]] = {k: list(v) for k, v in KB_SCHEMA.subdirs.items()}
+VAULT_REQUIRED_FILES: list[str] = list(KB_SCHEMA.required_files)
+VAULT_GITIGNORE_PATTERNS: list[str] = list(KB_SCHEMA.gitignore_patterns)
+
+
+# ── Generic Utilities ────────────────────────────────────────────
 
 
 def find_domain_root(start_path: Path | str) -> Optional[Path]:
@@ -80,7 +102,7 @@ def is_obsidian_vault(path: Path | str) -> bool:
 
 
 def get_domain_structure(path: Path | str) -> dict[str, bool]:
-    """Get status of domain structure components.
+    """Get status of v1 domain structure components.
 
     Args:
         path: Domain path
@@ -96,5 +118,49 @@ def get_domain_structure(path: Path | str) -> dict[str, bool]:
 
     for filename in DOMAIN_REQUIRED_FILES:
         status[filename] = (base_path / filename).is_file()
+
+    return status
+
+
+def get_vault_structure(
+    path: Path | str,
+    schema: Optional[ArchetypeSchema] = None,
+) -> dict[str, bool]:
+    """Get status of v2 vault structure components.
+
+    Checks top-level directories, subdirectories, and required files
+    based on the given archetype schema.
+
+    Args:
+        path: Vault path
+        schema: Archetype schema to check against. Defaults to KB_SCHEMA.
+
+    Returns:
+        Dict mapping component names to existence status.
+        Keys include "dir:<name>", "subdir:<parent>/<child>", "file:<name>".
+    """
+    if schema is None:
+        schema = KB_SCHEMA
+
+    base_path = Path(path)
+    status = {}
+
+    # Check top-level directories
+    for directory in schema.dirs:
+        status[f"dir:{directory}"] = (base_path / directory).is_dir()
+
+    # Check subdirectories
+    for parent, children in schema.subdirs.items():
+        for child in children:
+            key = f"subdir:{parent}/{child}"
+            status[key] = (base_path / parent / child).is_dir()
+
+    # Check required files
+    for filename in schema.required_files:
+        status[f"file:{filename}"] = (base_path / filename).is_file()
+
+    # Check projects/CLAUDE.md (part of the cascade) if projects/ is a dir
+    if "projects" in schema.dirs:
+        status["file:projects/CLAUDE.md"] = (base_path / "projects" / "CLAUDE.md").is_file()
 
     return status

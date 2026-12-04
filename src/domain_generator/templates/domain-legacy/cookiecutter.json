@@ -1,0 +1,11 @@
+{
+    "domain_name": "My Domain",
+    "domain_slug": "{{ cookiecutter.domain_name.lower().replace(' ', '-').replace('_', '-') }}",
+    "description": "A domain for managing projects and documentation",
+    "author_name": "Your Name",
+    "author_email": "you@example.com",
+    "github_org": "MindHiveTech",
+    "github_repo": "{{ cookiecutter.domain_slug }}",
+    "create_github_remote": "yes",
+    "license": ["MIT", "Apache-2.0", "none"]
+}

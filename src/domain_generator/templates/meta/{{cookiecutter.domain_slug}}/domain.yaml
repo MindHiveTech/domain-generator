@@ -1,0 +1,40 @@
+schema_version: "2"
+archetype: "meta"
+
+name: "{{ cookiecutter.domain_name }}"
+slug: "{{ cookiecutter.domain_slug }}"
+description: "{{ cookiecutter.description }}"
+
+author:
+  name: "{{ cookiecutter.author_name }}"
+  email: "{{ cookiecutter.author_email }}"
+
+organization: "{{ cookiecutter.organization }}"
+{% if cookiecutter.github_org %}
+github:
+  org: "{{ cookiecutter.github_org }}"
+  repo: "{{ cookiecutter.github_repo }}"
+{% endif %}
+created: "YYYY-MM-DD"
+last_updated: "YYYY-MM-DD"
+
+tags: []
+
+status: "active"
+
+frontmatter_standard:
+  required_fields:
+    - title
+    - tags
+    - created
+    - updated
+    - tldr
+  optional_fields:
+    - sources
+    - domains
+    - confidence
+
+personal: {{ "true" if cookiecutter.include_personal == "yes" else "false" }}
+areas: []
+
+project_groups: []

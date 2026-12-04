@@ -1,0 +1,19 @@
+# {{ group_name }} Projects
+
+## Purpose
+
+{{ description if description else "[What this group of projects collectively does]" }}
+
+## Technology Constraints
+
+{% if technology %}- Primary technology: {{ technology }}{% else %}- Language: [e.g., Python 3.12+]{% endif %}
+- Deployment target: [e.g., cloud, edge device]
+- Shared dependencies: [e.g., all projects use Pydantic for data models]
+
+## Inter-Project Contracts
+
+_Document interfaces between projects in this group._
+
+## Standards Overrides
+
+_Any deviations from vault-level standards, with justification._

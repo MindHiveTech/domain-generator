@@ -1,0 +1,16 @@
+{
+  "spellcheck": true,
+  "showLineNumber": true,
+  "strictLineBreaks": false,
+  "showFrontmatter": true,
+  "indentUnit": 2,
+  "tabSize": 2,
+  "useTab": false,
+  "lineWrapByDefault": true,
+  "theme": "obsidian",
+  "alwaysUpdateLinks": true,
+  "newFileLocation": "root",
+  "newLinkFormat": "relative",
+  "showInlineTitle": true,
+  "showStatusBar": true
+}

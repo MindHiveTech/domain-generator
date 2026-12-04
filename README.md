@@ -158,8 +158,27 @@ This repairs missing domain structure even when `domain.yaml` already exists, wi
 | `domain sync` | Fetch, pull, or push across all projects |
 | `domain status` | Show domain overview and project health |
 | `domain validate` | Check structure and configuration |
+| `domain meta ...` | Mount and manage member domains of a meta domain |
+| `domain audit` | Report layout drift, duplicates, broken links, git hygiene |
+| `domain tidy` | Apply the hygiene fixes that are safe to automate |
 
 Every command supports `--help` for full options.
+
+## Working Across Domains
+
+A **meta domain** mounts other domains read-only and links into them, so you
+can search, compare and synthesise across all of them while each one stays
+isolated in its own repository.
+
+```bash
+domain init hub --archetype meta
+cd hub
+domain meta add ../product-vault --group product
+domain meta check        # members never link back; nothing is copied or tracked
+```
+
+See [docs/meta-domain.md](docs/meta-domain.md) and, for keeping any vault in
+shape, [docs/hygiene.md](docs/hygiene.md).
 
 ## Configuration
 

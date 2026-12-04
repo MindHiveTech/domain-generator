@@ -1,0 +1,21 @@
+# Project directories (independent git repos)
+projects/*/
+!projects/.gitkeep
+!projects/CLAUDE.md
+
+# OS files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Obsidian
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/plugins/
+.trash/
+
+# Environment
+.env
+.env.local

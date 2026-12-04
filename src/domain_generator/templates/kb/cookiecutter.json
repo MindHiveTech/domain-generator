@@ -1,0 +1,14 @@
+{
+    "domain_name": "My Vault",
+    "domain_slug": "{{ cookiecutter.domain_name.lower().replace(' ', '-').replace('_', '-') }}",
+    "description": "A knowledge base vault for organizing research, documentation, and projects",
+    "author_name": "Your Name",
+    "author_email": "you@example.com",
+    "organization": "",
+    "github_org": "",
+    "github_repo": "{{ cookiecutter.domain_slug }}",
+    "include_obsidian_config": "yes",
+    "include_github_workflows": "no",
+    "license": ["MIT", "Apache-2.0", "none"],
+    "_schema_version": "2"
+}
