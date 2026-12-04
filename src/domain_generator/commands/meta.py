@@ -18,6 +18,7 @@ from domain_generator.core.meta import (
     load_registry,
     note_counts,
     refresh_member,
+    retire_portal,
     save_registry,
     sync_mounts,
 )
@@ -100,10 +101,12 @@ def meta_add(
 
 @meta.command("remove")
 @click.argument("slug")
-def meta_remove(slug: str) -> None:
+@click.option("--note", default="", help="One line for the portal note, e.g. where it went")
+def meta_remove(slug: str, note: str) -> None:
     """Unregister a member domain and remove its mount.
 
-    The member domain itself is not touched. Its portal note is kept.
+    The member domain itself is not touched. Its portal note is kept as a
+    record, with its generated links replaced by a retirement notice.
     """
     root = _meta_root()
     registry = _load(root)
@@ -117,7 +120,8 @@ def meta_remove(slug: str) -> None:
     except MetaError as exc:
         error(str(exc))
         raise click.Abort()
-    success(f"Removed {slug}; atlas/{slug}.md was kept")
+    retire_portal(root, slug, note)
+    success(f"Removed {slug}; atlas/{slug}.md was kept and marked as retired")
 
 
 @meta.command("sync")
