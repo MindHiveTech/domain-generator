@@ -202,3 +202,22 @@ def test_project_level_claude_gaps_are_advisory(tmp_vault: Path) -> None:
     assert vault.cascade_warnings() == ["Missing CLAUDE.md in project: projects/third-party/"]
     (tmp_vault / "projects" / "CLAUDE.md").unlink()
     assert vault.validate()[0] is False
+
+
+def test_absolute_and_outside_vault_references(tmp_vault: Path) -> None:
+    note = tmp_vault / "wiki" / "concepts" / "paths.md"
+    sibling = tmp_vault.parent / "peer"
+    note.write_text(
+        f"Own: {tmp_vault}/wiki/index.md\n"
+        f"Peer: {sibling}/wiki/x.md\n"
+        "Fine: ../peer/wiki/x.md and wiki/concepts/other.md\n"
+        "[[../../../peer/wiki/x]] [[../entities/thing]]\n"
+    )
+    (tmp_vault / "wiki" / "entities" / "thing.md").write_text("# Thing\n")
+    findings = [f for f in audit(tmp_vault).findings if f.path == "wiki/concepts/paths.md"]
+    assert sorted(f.code for f in findings) == [
+        "absolute-path",
+        "absolute-path",
+        "link-outside-vault",
+    ]
+    assert audit(tmp_vault).count("broken-link") == 0

@@ -51,12 +51,26 @@ domain tidy --apply --adopt  # also record today's layout as intentional
 | `tracked-sensitive` | review | A secret-looking or per-machine file is tracked |
 | `duplicate-note` | review | Two notes are byte-identical |
 | `broken-link` | review | A wikilink resolves to nothing |
+| `absolute-path` | review | A note contains a home-directory path into this vault or a sibling; write `wiki/page.md` or `../<vault>/<path>` |
+| `link-outside-vault` | review | A wikilink points above the vault root, which Obsidian cannot resolve |
 | `immutable-changed` | review | A file under a write-once path (`raw/` by default) was modified or deleted after it was added |
 | `stale-backup` | review | `<vault>.bak` beside the vault, or a backup directory inside it |
 | `git-drift`, `git-dirty`, `git-stash` | none | Branch state worth knowing before a migration |
 
 It also reports, per top-level folder, how many notes have no inbound link
 and how many have valid frontmatter.
+
+## Linking rules the audit enforces
+
+A vault is an Obsidian graph, so references follow Obsidian's rules:
+
+- Inside a vault, link with a wikilink, written from the vault root
+  (`[[wiki/concepts/x]]`) or relative to the note. Never an absolute
+  filesystem path: it breaks when the vault moves and is not a graph edge.
+- A sibling vault is cited as plain text, `../<vault>/<path>`. A wikilink
+  cannot leave the vault, so do not write one.
+- A meta domain reaches its members through its mounts, which are inside its
+  root: `[[domains/<slug>/wiki/concepts/x]]`.
 
 ## Declaring what is intentional
 

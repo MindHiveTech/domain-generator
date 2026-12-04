@@ -229,6 +229,25 @@ def _links(text: str) -> Iterator[str]:
                 yield target.rstrip("\\")
 
 
+def _absolute_references(text: str, root: Path) -> tuple[int, int]:
+    """Count absolute paths into this vault and into sibling vaults.
+
+    Both the literal form and the home-relative (~) form are recognised.
+    """
+    own = peer = 0
+    home = str(Path.home())
+    parents = {str(root.parent)}
+    if str(root.parent).startswith(home):
+        parents.add("~" + str(root.parent)[len(home) :])
+    for parent in parents:
+        for match in re.finditer(re.escape(parent) + r"/([^/\s)\]|\"'`>]+)", text):
+            if match.group(1) == root.name:
+                own += 1
+            else:
+                peer += 1
+    return own, peer
+
+
 def _top(relative: str) -> str:
     return relative.split("/", 1)[0] if "/" in relative else "(root)"
 
@@ -353,8 +372,36 @@ def audit(root: Union[Path, str]) -> AuditReport:
             hashes.setdefault(hashlib.md5(data, usedforsecurity=False).hexdigest(), []).append(
                 relative
             )
+        own, peer = _absolute_references(text, root)
+        if own:
+            add(
+                Finding(
+                    "warning",
+                    "absolute-path",
+                    relative,
+                    f"{own} absolute path(s) into this vault; write them from the vault root "
+                    "(wiki/page.md) so they survive a move and can link in Obsidian",
+                )
+            )
+        if peer:
+            add(
+                Finding(
+                    "warning",
+                    "absolute-path",
+                    relative,
+                    f"{peer} absolute path(s) into a sibling vault; write them as "
+                    "../<vault>/<path>",
+                )
+            )
         seen_broken: set[str] = set()
+        outside = 0
         for target in _links(text):
+            joined = os.path.normpath((Path(relative).parent / target).as_posix())
+            if target.startswith(("/", "~")) or (
+                target.startswith("..") and joined.startswith("..")
+            ):
+                outside += 1
+                continue
             resolved = resolve(relative, target)
             if resolved is None:
                 if target not in seen_broken:
@@ -366,6 +413,16 @@ def audit(root: Union[Path, str]) -> AuditReport:
                     )
             elif resolved and resolved != relative:
                 inbound[resolved] += 1
+        if outside:
+            add(
+                Finding(
+                    "warning",
+                    "link-outside-vault",
+                    relative,
+                    f"{outside} wikilink(s) point outside the vault; Obsidian cannot resolve "
+                    "them. Cite a sibling vault as plain text (../<vault>/<path>), not a link",
+                )
+            )
 
     for group in hashes.values():
         group = [g for g in group if not any(fnmatch.fnmatch(g, m) for m in config.mirrors)]
