@@ -10,6 +10,7 @@ from rich.table import Table
 
 from domain_generator.core.hygiene import (
     AuditReport,
+    _family,
     adopt_layout,
     apply_tidy,
     audit,
@@ -176,11 +177,11 @@ def tidy_cmd(path: str, do_apply: bool, adopt: bool) -> None:
     table.add_column("Target", overflow="fold")
     table.add_column("Detail")
     for action in [a for a in actions if a.kind != "untrack"]:
-        table.add_row(action.kind, action.target, action.detail)
+        table.add_row(action.kind, escape(action.target), action.detail)
     families: dict[str, int] = {}
     for action in actions:
         if action.kind == "untrack":
-            key = action.target.split("/", 1)[0]
+            key = _family(action.target)
             families[key] = families.get(key, 0) + 1
     for key, count in sorted(families.items()):
         table.add_row("untrack", key, f"{count} file(s), kept on disk")

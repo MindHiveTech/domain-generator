@@ -44,45 +44,38 @@ COMMON_ROOT = {
     "CHANGELOG.md",
 }
 
-# Tool state that should be ignored, never tracked.
-JUNK_PATTERNS = (
-    ".playwright-mcp/*",
-    ".hive-mind/*",
-    ".swarm/*",
-    ".claude-flow/*",
-    ".smart-env/*",
-    ".pytest_cache/*",
-    ".ruff_cache/*",
-    ".mypy_cache/*",
-    "*/.pytest_cache/*",
-    "__pycache__/*",
-    "*/__pycache__/*",
-    "*.pyc",
-    ".DS_Store",
-    "*/.DS_Store",
-    "*/memory.db",
-    "memory.db",
-    "*.rvf",
-    "*.rvf.lock",
-    "graphify-out/cache/*",
+# Tool state that should be ignored, never tracked: (path pattern, .gitignore line).
+# Deliberately narrow. Tools also keep real configuration in these directories
+# (.claude-flow/config.yaml, .swarm/schema.sql), and that stays tracked.
+JUNK_RULES: tuple[tuple[str, str], ...] = (
+    (".playwright-mcp/*", ".playwright-mcp/"),
+    (".hive-mind/sessions/*", ".hive-mind/sessions/"),
+    (".swarm/memory.db*", ".swarm/memory.db*"),
+    (".swarm/backups/*", ".swarm/backups/"),
+    (".claude-flow/data/*", ".claude-flow/data/"),
+    (".claude-flow/logs/*", ".claude-flow/logs/"),
+    (".claude-flow/sessions/*", ".claude-flow/sessions/"),
+    (".claude-flow/metrics/*", ".claude-flow/metrics/"),
+    (".claude-flow/daemon*", ".claude-flow/daemon*"),
+    (".claude-flow/agents.json", ".claude-flow/agents.json"),
+    (".claude-flow/hive-mind/state.json", ".claude-flow/hive-mind/state.json"),
+    (".smart-env/*", ".smart-env/"),
+    (".pytest_cache/*", ".pytest_cache/"),
+    ("*/.pytest_cache/*", ".pytest_cache/"),
+    (".ruff_cache/*", ".ruff_cache/"),
+    (".mypy_cache/*", ".mypy_cache/"),
+    ("__pycache__/*", "__pycache__/"),
+    ("*/__pycache__/*", "__pycache__/"),
+    ("*.pyc", "*.py[cod]"),
+    (".DS_Store", ".DS_Store"),
+    ("*/.DS_Store", ".DS_Store"),
+    ("memory.db", "memory.db"),
+    ("*/memory.db", "memory.db"),
+    ("*.rvf", "*.rvf"),
+    ("*.rvf.lock", "*.rvf.lock"),
+    ("graphify-out/cache/*", "graphify-out/cache/"),
 )
-
-# gitignore lines that keep each family of junk out for good.
-JUNK_IGNORES = {
-    ".playwright-mcp/": ".playwright-mcp/",
-    ".hive-mind/": ".hive-mind/",
-    ".swarm/": ".swarm/",
-    ".claude-flow/": ".claude-flow/",
-    ".smart-env/": ".smart-env/",
-    ".pytest_cache/": ".pytest_cache/",
-    ".ruff_cache/": ".ruff_cache/",
-    ".mypy_cache/": ".mypy_cache/",
-    "__pycache__/": "__pycache__/",
-    ".pyc": "*.py[cod]",
-    ".DS_Store": ".DS_Store",
-    "memory.db": "memory.db",
-    ".rvf": "*.rvf",
-}
+JUNK_PATTERNS = tuple(pattern for pattern, _ in JUNK_RULES)
 
 SENSITIVE_PATTERNS = (
     ".env",
@@ -395,7 +388,7 @@ def audit(root: Union[Path, str]) -> AuditReport:
         if junk:
             families: dict[str, int] = {}
             for f in junk:
-                key = f.split("/", 1)[0] if "/" in f else f
+                key = _family(f)
                 families[key] = families.get(key, 0) + 1
             for key, count in sorted(families.items()):
                 add(
@@ -450,6 +443,12 @@ def audit(root: Union[Path, str]) -> AuditReport:
     return report
 
 
+def _family(path: str) -> str:
+    """Group a file under its directory, two levels deep at most."""
+    parts = path.split("/")
+    return "/".join(parts[:2]) if len(parts) > 2 else parts[0]
+
+
 def _ls_files(root: Path, *args: str) -> list[str]:
     """Tracked paths, unquoted even when they contain spaces or non-ASCII."""
     lines = git_lines(root, "-c", "core.quotepath=off", "ls-files", *args)
@@ -485,8 +484,10 @@ def plan_tidy(report: AuditReport) -> list[TidyAction]:
             text = gitignore.read_text(encoding="utf-8") if gitignore.exists() else ""
             present = {line.strip() for line in text.splitlines()}
             wanted: list[str] = []
-            for marker, line in JUNK_IGNORES.items():
-                if any(marker in f for f in junk) and line not in present and line not in wanted:
+            for pattern, line in JUNK_RULES:
+                if line in present or line in wanted:
+                    continue
+                if any(fnmatch.fnmatch(f, pattern) for f in junk):
                     wanted.append(line)
             for line in wanted:
                 actions.append(TidyAction("gitignore", line, "append to .gitignore"))

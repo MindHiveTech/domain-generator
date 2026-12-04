@@ -30,6 +30,8 @@ def _messy(vault: Path) -> None:
     (vault / "_inbox.md").write_text("```\n[[not-a-link]]\n```\n`[[also-not]]` [[<placeholder>]]\n")
     (vault / ".playwright-mcp").mkdir()
     (vault / ".playwright-mcp" / "page.yml").write_text("x: 1\n")
+    (vault / ".claude-flow").mkdir()
+    (vault / ".claude-flow" / "config.yaml").write_text("kept: true\n")
     (vault / ".env.local").write_text("KEY=value\n")
     (vault / "output" / "reports").rmdir()
     (vault.parent / (vault.name + ".bak")).mkdir()
@@ -91,6 +93,7 @@ def test_tidy_apply_untracks_without_deleting(tmp_vault: Path) -> None:
     assert (tmp_vault / ".playwright-mcp" / "page.yml").is_file()
     assert ".playwright-mcp/page.yml" not in _git(tmp_vault, "ls-files").split()
     assert ".playwright-mcp/" in (tmp_vault / ".gitignore").read_text()
+    assert ".claude-flow/config.yaml" in _git(tmp_vault, "ls-files").split()  # real config
     assert (tmp_vault / "output" / "reports" / ".gitkeep").is_file()
     assert {p: p.read_bytes() for p in tmp_vault.rglob("*.md")} == notes_before
     assert load_hygiene_config(tmp_vault).declared == ["Research", "_inbox.md"]
