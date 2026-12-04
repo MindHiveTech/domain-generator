@@ -68,9 +68,14 @@ class Vault:
         schema = self.archetype
         structure = get_vault_structure(self.path, schema=schema)
 
-        # Check top-level directories
+        # Check top-level directories (minus those the vault declares unused)
+        from domain_generator.core.hygiene import load_hygiene_config
+
+        absent = set(load_hygiene_config(self.path).absent)
         for directory in schema.dirs:
             key = f"dir:{directory}"
+            if directory in absent:
+                continue
             if not structure.get(key, False):
                 issues.append(f"Missing directory: {directory}/")
 

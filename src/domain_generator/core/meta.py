@@ -27,6 +27,9 @@ MOUNT_MODES = ("selective", "root", "none")
 # Dot-entries are always skipped as well.
 DEFAULT_EXCLUDES = ("projects", "node_modules", "graphify-out", "_to_delete")
 
+# Runtime state files that are never mounted, whatever their name.
+EXCLUDED_SUFFIXES = (".db", ".rvf", ".lock", ".sqlite")
+
 # Directory names skipped at any depth when walking a member domain.
 _WALK_SKIP = {"node_modules", "__pycache__", "graphify-out"}
 
@@ -263,7 +266,9 @@ def _mountable_entries(member: MemberDomain, target: Path) -> list[Path]:
     return sorted(
         entry
         for entry in target.iterdir()
-        if not entry.name.startswith(".") and entry.name not in excluded
+        if not entry.name.startswith(".")
+        and entry.name not in excluded
+        and not entry.name.endswith(EXCLUDED_SUFFIXES)
     )
 
 

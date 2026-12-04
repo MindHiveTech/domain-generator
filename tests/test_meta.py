@@ -47,6 +47,7 @@ def _member(parent: Path, name: str, archetype: str = "kb") -> Path:
         f'description: "About {name}"\n'
     )
     (vault / "CLAUDE.md").write_text(f"# {name}\n")
+    (vault / "ruvector.db").write_bytes(b"\0")
     (vault / "index.md").write_text("# Index\n")
     (vault / "wiki" / "concepts" / "alpha.md").write_text(
         "---\ntitle: Alpha\n---\n\n" + "Alpha is a concept with enough text to hash. " * 3
@@ -136,6 +137,7 @@ def test_selective_mount_links_content_not_tooling(meta: Path) -> None:
     assert (mount / "wiki" / "concepts" / "alpha.md").is_file()
     assert not (mount / "projects").exists()
     assert not (mount / ".claude").exists()
+    assert not (mount / "ruvector.db").exists()
     assert not os.path.isabs(os.readlink(mount / "wiki"))
 
 

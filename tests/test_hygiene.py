@@ -52,6 +52,7 @@ def test_audit_reports_drift(tmp_vault: Path) -> None:
     assert summary["duplicate-note"] == 1
     assert summary["broken-link"] == 1  # [[nope]] only; code and placeholders are skipped
     assert summary["missing-dir"] == 1
+    assert [f.fix for f in report.findings if f.code == "missing-dir"] == ["auto"]
     assert summary["stale-backup"] == 1
     assert summary["tracked-junk"] == 1
     assert summary["tracked-sensitive"] == 1
@@ -120,3 +121,31 @@ def test_audit_writes_markdown_report(tmp_vault: Path, tmp_path: Path) -> None:
     result = CliRunner().invoke(cli, ["audit", str(tmp_vault), "--report", str(target)])
     assert result.exit_code == 0, result.output
     assert target.read_text().startswith("# Hygiene audit - test_vault")
+
+
+def test_adopt_records_absent_archetype_dirs(tmp_crm_vault: Path) -> None:
+    """A CRM that organises deals its own way can say so, and then validates."""
+    from domain_generator.core.vault import Vault
+
+    for stage in (tmp_crm_vault / "pipeline").iterdir():
+        stage.rmdir()
+    (tmp_crm_vault / "pipeline").rmdir()
+    (tmp_crm_vault / "consulting").mkdir()
+    assert Vault(tmp_crm_vault).validate()[0] is False
+    assert plan_tidy(audit(tmp_crm_vault)) == []  # never recreates a top-level directory
+
+    result = CliRunner().invoke(cli, ["tidy", str(tmp_crm_vault), "--apply", "--adopt"])
+    assert result.exit_code == 0, result.output
+    config = load_hygiene_config(tmp_crm_vault)
+    assert config.absent == ["pipeline"]
+    assert config.declared == ["consulting"]
+    assert not (tmp_crm_vault / "pipeline").exists()
+    assert Vault(tmp_crm_vault).validate() == (True, [])
+
+
+def test_audit_unmanaged_directory(tmp_path: Path) -> None:
+    (tmp_path / "notes").mkdir()
+    (tmp_path / "notes" / "a.md").write_text("[[missing]]\n")
+    result = CliRunner().invoke(cli, ["audit", str(tmp_path)])
+    assert result.exit_code == 0, result.output
+    assert audit(tmp_path).count("broken-link") == 1

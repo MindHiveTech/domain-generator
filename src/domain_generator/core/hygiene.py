@@ -10,6 +10,7 @@ A vault states what is intentional in ``domain.yaml``::
     hygiene:
       declared: [ops, crm]       # extra top-level entries that belong here
       protected: [raw, crm]      # paths tidy must never touch
+      absent: [pipeline]         # archetype directories deliberately not used
 """
 
 import fnmatch
@@ -98,6 +99,10 @@ SENSITIVE_PATTERNS = (
 )
 SENSITIVE_ALLOW = (".env.example", ".env.sample", ".env.template")
 
+# Root entries written by tools; never part of a layout, never worth declaring.
+TOOL_ROOT_DIRS = {"graphify-out", "node_modules"}
+TOOL_ROOT_SUFFIXES = (".db", ".rvf", ".lock", ".sqlite")
+
 _SKIP_DIRS = {"node_modules", "__pycache__", "target", "dist", "build"}
 _WIKILINK = re.compile(r"!?\[\[([^\]]+?)\]\]")
 _FENCE = re.compile(r"^(```|~~~)")
@@ -150,6 +155,7 @@ class HygieneConfig:
 
     declared: list[str] = field(default_factory=list)
     protected: list[str] = field(default_factory=list)
+    absent: list[str] = field(default_factory=list)
 
 
 def load_hygiene_config(root: Union[Path, str]) -> HygieneConfig:
@@ -165,11 +171,14 @@ def load_hygiene_config(root: Union[Path, str]) -> HygieneConfig:
     return HygieneConfig(
         declared=[str(x).strip("/") for x in block.get("declared") or []],
         protected=[str(x).strip("/") for x in block.get("protected") or []],
+        absent=[str(x).strip("/") for x in block.get("absent") or []],
     )
 
 
 def expected_layout(root: Path) -> tuple[str, set[str], list[str], list[str]]:
     """Return (archetype name, allowed root entries, required dirs, gitignore patterns)."""
+    if not (root / "domain.yaml").exists():
+        return "unmanaged", set(), [], []
     if detect_schema_version(root) == "2":
         schema = load_archetype_for_vault(root)
         dirs = list(schema.dirs)
@@ -187,7 +196,7 @@ def expected_layout(root: Path) -> tuple[str, set[str], list[str], list[str]]:
 
 def iter_own_notes(root: Path, skip_top: Optional[set[str]] = None) -> Iterator[Path]:
     """Yield the vault's own notes: no dot-dirs, nested repos, projects or mounts."""
-    skip_top = {"projects", "domains"} | (skip_top or set())
+    skip_top = {"projects", "domains", "output"} | (skip_top or set())
     for dirpath, dirnames, filenames in os.walk(root):
         here = Path(dirpath)
         top = here == root
@@ -240,7 +249,9 @@ def audit(root: Union[Path, str]) -> AuditReport:
             if name in (".obsidian.bak", ".migration-backup"):
                 add(Finding("warning", "stale-backup", name, "Leftover backup inside the vault"))
             continue
-        if name in allowed or name in config.declared:
+        if name in allowed or name in config.declared or archetype == "unmanaged":
+            continue
+        if name in TOOL_ROOT_DIRS or name.endswith(TOOL_ROOT_SUFFIXES):
             continue
         kind = "directory" if entry.is_dir() else "file"
         add(
@@ -253,9 +264,19 @@ def audit(root: Union[Path, str]) -> AuditReport:
             )
         )
     for relative in required_dirs:
-        if not (root / relative).is_dir():
+        top = relative.split("/", 1)[0]
+        if top in config.absent or (root / relative).is_dir():
+            continue
+        if (root / top).is_dir():
+            add(Finding("info", "missing-dir", relative, "Expected directory is missing", "auto"))
+        elif relative == top:
             add(
-                Finding("warning", "missing-dir", relative, "Expected directory is missing", "auto")
+                Finding(
+                    "warning",
+                    "missing-dir",
+                    relative,
+                    "Archetype directory is missing; create it or list it under hygiene.absent",
+                )
             )
     sibling = root.with_name(root.name + ".bak")
     if sibling.exists():
@@ -302,7 +323,7 @@ def audit(root: Union[Path, str]) -> AuditReport:
             hit = lower_paths.get(candidate.lower())
             if hit:
                 return hit
-        if (root / target).exists() or (root / base / target).exists():
+        if any((root / c).exists() for c in candidates):
             return ""  # a folder, attachment, or file outside the note set
         stem = Path(target).name.lower()
         if stem.endswith(".md"):
@@ -369,7 +390,7 @@ def audit(root: Union[Path, str]) -> AuditReport:
 
     # Git
     if is_git_repo(root) and (root / ".git").exists():
-        tracked = git_lines(root, "ls-files")
+        tracked = _ls_files(root)
         junk = [f for f in tracked if any(fnmatch.fnmatch(f, p) for p in JUNK_PATTERNS)]
         if junk:
             families: dict[str, int] = {}
@@ -386,7 +407,7 @@ def audit(root: Union[Path, str]) -> AuditReport:
                         "auto",
                     )
                 )
-        ignored = git_lines(root, "ls-files", "-ci", "--exclude-standard")
+        ignored = _ls_files(root, "-ci", "--exclude-standard")
         ignored = [f for f in ignored if f not in junk]
         if ignored:
             families = {}
@@ -429,6 +450,12 @@ def audit(root: Union[Path, str]) -> AuditReport:
     return report
 
 
+def _ls_files(root: Path, *args: str) -> list[str]:
+    """Tracked paths, unquoted even when they contain spaces or non-ASCII."""
+    lines = git_lines(root, "-c", "core.quotepath=off", "ls-files", *args)
+    return [line.strip('"') for line in lines]
+
+
 def plan_tidy(report: AuditReport) -> list[TidyAction]:
     """Turn the audit's auto-fixable findings into concrete, non-destructive actions."""
     root = report.root
@@ -447,7 +474,7 @@ def plan_tidy(report: AuditReport) -> list[TidyAction]:
             actions.append(TidyAction("gitignore", finding.path, "append to .gitignore"))
 
     if is_git_repo(root) and (root / ".git").exists():
-        tracked = git_lines(root, "ls-files")
+        tracked = _ls_files(root)
         junk = [
             f
             for f in tracked
@@ -504,16 +531,25 @@ def adopt_layout(root: Union[Path, str], report: AuditReport) -> list[str]:
     """
     root = Path(root).resolve()
     names = sorted({f.path for f in report.findings if f.code == "undeclared-entry"})
-    if not names:
+    missing = sorted(
+        {f.path for f in report.findings if f.code == "missing-dir" and f.fix != "auto"}
+    )
+    if not names and not missing:
         return []
     config = load_hygiene_config(root)
+    block: dict[str, Any] = {"hygiene": {}}
     declared = sorted(set(config.declared) | set(names))
-    block: dict[str, Any] = {"hygiene": {"declared": declared}}
+    if declared:
+        block["hygiene"]["declared"] = declared
+    absent = sorted(set(config.absent) | set(missing))
+    if absent:
+        block["hygiene"]["absent"] = absent
     if config.protected:
         block["hygiene"]["protected"] = config.protected
     rendered = (
-        "# Top-level entries that are intentional here although the archetype does not\n"
-        "# define them. `domain audit` reports anything not listed.\n"
+        "# declared: top-level entries that are intentional although the archetype does\n"
+        "# not define them. absent: archetype directories deliberately not used.\n"
+        "# `domain audit` reports anything not covered here.\n"
         + yaml.safe_dump(block, sort_keys=False, allow_unicode=True)
     )
     path = root / "domain.yaml"
@@ -524,4 +560,4 @@ def adopt_layout(root: Union[Path, str], report: AuditReport) -> list[str]:
     else:
         text = text.rstrip("\n") + "\n\n" + rendered
     path.write_text(text, encoding="utf-8")
-    return names
+    return names + missing

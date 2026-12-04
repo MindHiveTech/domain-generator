@@ -5,6 +5,7 @@ from datetime import date
 from pathlib import Path
 
 import click
+from rich.markup import escape
 from rich.table import Table
 
 from domain_generator.core.hygiene import (
@@ -22,9 +23,14 @@ _MAX_ROWS = 40
 
 def _resolve_root(path: str) -> Path:
     start = Path(path).resolve()
-    root = start if (start / "domain.yaml").exists() else find_domain_root(start)
+    if not start.is_dir():
+        error(f"Not a directory: {start}")
+        raise click.Abort()
+    if (start / "domain.yaml").exists() or path != ".":
+        return start  # an explicit path may be an unmanaged vault
+    root = find_domain_root(start)
     if not root:
-        error(f"Not a domain (domain.yaml not found): {start}")
+        error("Not in a domain directory (domain.yaml not found); pass a path to audit it anyway")
         raise click.Abort()
     return Path(root)
 
@@ -111,7 +117,7 @@ def audit_cmd(path: str, report_path: str | None, show_all: bool, strict: bool) 
         for column in ("Level", "Check", "Path", "Detail", "Fix"):
             table.add_column(column, overflow="fold")
         for f in shown:
-            table.add_row(f.level, f.code, f.path, f.message, f.fix)
+            table.add_row(f.level, f.code, escape(f.path), escape(f.message), f.fix)
         console.print(table)
         if len(shown) < len(report.findings):
             info(f"{len(report.findings) - len(shown)} more; use --all or --report FILE")
@@ -154,8 +160,11 @@ def tidy_cmd(path: str, do_apply: bool, adopt: bool) -> None:
     report = audit(root)
     actions = plan_tidy(report)
     undeclared = sorted({f.path for f in report.findings if f.code == "undeclared-entry"})
+    absent = sorted(
+        {f.path for f in report.findings if f.code == "missing-dir" and f.fix != "auto"}
+    )
 
-    if not actions and not (adopt and undeclared):
+    if not actions and not (adopt and (undeclared or absent)):
         success("Nothing to tidy")
         return
 
@@ -178,6 +187,8 @@ def tidy_cmd(path: str, do_apply: bool, adopt: bool) -> None:
     if adopt:
         for name in undeclared:
             table.add_row("adopt", name, "add to hygiene.declared")
+        for name in absent:
+            table.add_row("adopt", name, "add to hygiene.absent")
     console.print(table)
 
     if not do_apply:
@@ -188,7 +199,7 @@ def tidy_cmd(path: str, do_apply: bool, adopt: bool) -> None:
     if adopt:
         adopted = adopt_layout(root, report)
         if adopted:
-            info(f"Declared {len(adopted)} top-level entr{'y' if len(adopted) == 1 else 'ies'}")
+            info(f"Recorded {len(adopted)} layout decision(s) under hygiene in domain.yaml")
     success(
         f"Tidied: {done['mkdir']} director(ies), {done['gitignore']} ignore line(s), "
         f"{done['untrack']} file(s) untracked"
