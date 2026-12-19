@@ -34,7 +34,16 @@ from domain_generator.utils.paths import ensure_dir, find_domain_root
     type=click.Choice(["python", "node", "generic"]),
     help="Scaffold new project from template instead of cloning",
 )
-def add_project(url_or_path: str, group: Optional[str], scaffold: Optional[str]) -> None:
+@click.option(
+    "--external",
+    is_flag=True,
+    default=False,
+    help="Inside a member of a single-repo meta domain: keep this project as a "
+    "repository of its own and git-ignore it there",
+)
+def add_project(
+    url_or_path: str, group: Optional[str], scaffold: Optional[str], external: bool
+) -> None:
     """Add a project to the domain.
 
     Supports remote Git URLs, GitHub shorthand (org/repo), local paths,
@@ -47,6 +56,10 @@ def add_project(url_or_path: str, group: Optional[str], scaffold: Optional[str])
         domain add-project /path/to/local/repo
         domain add-project my-app --template python
         domain add-project org/repo --group edge-ai
+
+    In a member of a meta domain with embedded members, everything is tracked
+    by the meta repository: a scaffolded project is a plain folder, and
+    cloning or linking a repository needs --external.
     """
     try:
         # Find domain root
@@ -74,17 +87,38 @@ def add_project(url_or_path: str, group: Optional[str], scaffold: Optional[str])
         else:
             target_dir = projects_dir
 
+        from domain_generator.core.meta import embedded_parent
+
+        embedded = embedded_parent(domain.path) is not None
+        own_repo = external or not embedded
+
         # Handle scaffold mode (create new project from template)
         if scaffold:
-            _scaffold_project(url_or_path, target_dir, scaffold, is_v2, group)
+            if embedded and external:
+                _ignore_external(domain.path, target_dir / url_or_path)
+            _scaffold_project(url_or_path, target_dir, scaffold, is_v2, group, git=own_repo)
             return
+
+        if not own_repo:
+            error(
+                "This vault is a member of a single-repo meta domain, so a cloned or linked "
+                "repository cannot be tracked here."
+            )
+            info("Keep it as a separate, git-ignored repository: add --external")
+            info("Or start a plain tracked folder: domain add-project <name> --template generic")
+            raise click.Abort()
 
         # Determine if URL, GitHub shorthand, or local path
         resolved = _resolve_source(url_or_path)
 
         if resolved["type"] == "url":
+            if embedded:
+                _ignore_external(domain.path, target_dir / _project_name(resolved["url"]))
             _clone_project(resolved["url"], target_dir, is_v2, group)
         elif resolved["type"] == "local":
+            if embedded:
+                name = Path(resolved["path"]).resolve().name
+                _ignore_external(domain.path, target_dir / name)
             _link_project(resolved["path"], target_dir, is_v2, group)
         else:
             error(f"Cannot resolve source: {url_or_path}")
@@ -129,6 +163,25 @@ def _resolve_source(url_or_path: str) -> dict[str, str]:
     return {"type": "local", "path": url_or_path}
 
 
+def _project_name(url: str) -> str:
+    """Directory name a clone of ``url`` gets."""
+    name = url.rstrip("/").split("/")[-1]
+    return name[:-4] if name.endswith(".git") else name
+
+
+def _ignore_external(vault: Path, project_path: Path) -> None:
+    """Git-ignore one project in a member vault (no trailing slash: it may be a symlink)."""
+    line = "/" + project_path.relative_to(vault).as_posix()
+    gitignore = vault / ".gitignore"
+    text = gitignore.read_text(encoding="utf-8") if gitignore.exists() else ""
+    if line in text.splitlines():
+        return
+    if "# External projects" not in text:
+        text = text.rstrip("\n") + "\n\n# External projects (repositories of their own)\n"
+    gitignore.write_text(text.rstrip("\n") + "\n" + line + "\n", encoding="utf-8")
+    info(f"Git-ignored {line.lstrip('/')} in {vault.name}/.gitignore")
+
+
 def _clone_project(
     url: str,
     target_dir: Path,
@@ -138,10 +191,7 @@ def _clone_project(
     """Clone a remote repository."""
     info(f"Cloning repository: {url}")
 
-    # Extract project name from URL
-    project_name = url.split("/")[-1]
-    if project_name.endswith(".git"):
-        project_name = project_name[:-4]
+    project_name = _project_name(url)
 
     project_path = target_dir / project_name
 
@@ -200,8 +250,13 @@ def _scaffold_project(
     scaffold_type: str,
     is_v2: bool,
     group: Optional[str],
+    git: bool = True,
 ) -> None:
-    """Create a new project from a scaffold template."""
+    """Create a new project from a scaffold template.
+
+    With ``git=False`` the project stays a plain folder (tracked by the
+    repository that contains the vault).
+    """
     project_path = target_dir / name
 
     if project_path.exists():
@@ -256,20 +311,21 @@ def _scaffold_project(
         # Initialize git
         import subprocess
 
-        subprocess.run(["git", "init"], cwd=project_path, capture_output=True)
-        subprocess.run(["git", "add", "."], cwd=project_path, capture_output=True)
-        subprocess.run(
-            ["git", "commit", "-m", "Initial scaffold"],
-            cwd=project_path,
-            capture_output=True,
-            env={
-                **__import__("os").environ,
-                "GIT_AUTHOR_NAME": "domain-generator",
-                "GIT_AUTHOR_EMAIL": "noreply@domain-generator",
-                "GIT_COMMITTER_NAME": "domain-generator",
-                "GIT_COMMITTER_EMAIL": "noreply@domain-generator",
-            },
-        )
+        if git:
+            subprocess.run(["git", "init"], cwd=project_path, capture_output=True)
+            subprocess.run(["git", "add", "."], cwd=project_path, capture_output=True)
+            subprocess.run(
+                ["git", "commit", "-m", "Initial scaffold"],
+                cwd=project_path,
+                capture_output=True,
+                env={
+                    **__import__("os").environ,
+                    "GIT_AUTHOR_NAME": "domain-generator",
+                    "GIT_AUTHOR_EMAIL": "noreply@domain-generator",
+                    "GIT_COMMITTER_NAME": "domain-generator",
+                    "GIT_COMMITTER_EMAIL": "noreply@domain-generator",
+                },
+            )
 
         success(f"Scaffolded project: {name} ({scaffold_type})")
         if group:

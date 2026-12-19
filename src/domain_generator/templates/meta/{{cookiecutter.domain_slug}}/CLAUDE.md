@@ -13,14 +13,22 @@ to *see* everything; it is not a place to *store* everything.
 
 These rules hold for every agent and every session.
 
-1. **Members are read-only from here.** Never create, edit, move or delete
-   anything under `domains/`. To change a member, open a session in that
+{% if cookiecutter.members_mode == "embedded" %}1. **A member is changed from inside its own folder.** Members live in
+   `{{ cookiecutter.members_dir }}/<slug>/`, in this repository. To change one, open a session in that
+   folder and follow its CLAUDE.md; its agents own its layout. From the root,
+   members are read, not edited.
+2. **Links are one-way.** This vault links into members. Nothing in a member
+   links to this vault's own pages or to another member, and nothing in it
+   depends on a sibling existing. Exceptions are rare, decided case by case,
+   and recorded as `allow_backlinks` globs in `domains.yaml`.
+{% else %}1. **Members are read-only from here.** Never create, edit, move or delete
+   anything under `{{ cookiecutter.members_dir }}/`. To change a member, open a session in that
    member's own directory and follow its CLAUDE.md. Its agents own its layout.
 2. **Links are one-way.** This vault links into members. Nothing in a member
    links back here, mentions this vault's path, or depends on it existing.
    Exceptions are rare, decided case by case, and recorded as
    `allow_backlinks` globs in `domains.yaml`.
-3. **Member information stays in the member.** Do not copy notes out of a
+{% endif %}3. **Member information stays in the member.** Do not copy notes out of a
    member. Write a short summary of what matters across domains, link to the
    source with a full path, and leave the detail where it lives.
 4. **Private stays private.** A CRM member holds personal contact data. Refer
@@ -33,8 +41,9 @@ These rules hold for every agent and every session.
 ```
 {{ cookiecutter.domain_slug }}/
 ├── domains.yaml         # Registry of member domains (managed by `domain meta`)
-├── domains/             # Read-only symlink mounts, one per member (git-ignored)
-├── atlas/               # Generated portal note per member + atlas/index.md
+{% if cookiecutter.members_mode == "embedded" %}├── {{ cookiecutter.members_dir }}/             # Member domains: one folder each, standard vault layout, tracked here
+{% else %}├── {{ cookiecutter.members_dir }}/             # Read-only symlink mounts, one per member (git-ignored)
+{% endif %}├── atlas/               # Generated portal note per member + atlas/index.md
 │
 ├── raw/                 # Immutable sources that belong to THIS vault
 │   ├── articles/  papers/  transcripts/  datasets/  assets/
@@ -58,14 +67,14 @@ These rules hold for every agent and every session.
 ├── programs/            # One folder per program joined: notes and takeaways
 {%- endif %}
 ├── inbox/               # New notes land here until filed
-├── projects/            # Tooling repositories (independent git repos)
+├── projects/            # Tooling repositories (independent git repos, git-ignored)
 └── output/              # Ephemeral results
 ```
 
 ## Linking
 
 - Into a member: always the full path from this vault's root,
-  `[[domains/<slug>/wiki/concepts/zero-trust|zero trust]]`. Never a bare
+  `[[{{ cookiecutter.members_dir }}/<slug>/wiki/concepts/zero-trust|zero trust]]`. Never a bare
   `[[zero-trust]]`: the same title can exist in several members.
 - To a member as a whole: its portal, `[[atlas/<slug>]]`.
 - Within this vault: full paths as well (`[[wiki/concepts/allostasis]]`).
@@ -86,12 +95,12 @@ These rules hold for every agent and every session.
 
 ### Orient (start of every session)
 1. Read `atlas/index.md`, then the portal of each member the task touches.
-2. Through the mount, read that member's own CLAUDE.md and index before
+2. In `{{ cookiecutter.members_dir }}/<slug>/`, read that member's own CLAUDE.md and index before
    reading anything else in it.
 3. Run `domain meta status` if freshness matters.
 
 ### Cross-domain query
-1. Find the relevant notes in each member through `domains/`.
+1. Find the relevant notes in each member through `{{ cookiecutter.members_dir }}/`.
 2. Answer with full-path links to every note used.
 3. If the answer will be needed again, file it in `syntheses/cross-domain/`.
 
@@ -124,11 +133,16 @@ reads the atlas, each member's log through its mount, and the open plans in
 ## Commands
 
 ```bash
-domain meta add <path> [--group G] [--slug S] [--mount selective|root|none]
+{% if cookiecutter.members_mode == "embedded" %}domain meta new <name> [--group G] [--archetype kb|crm]   # create a member
+domain meta add <path> --import                           # copy a vault in
+domain meta remove <slug>     # unregister; the folder is left in place
+domain meta status            # members, archetype, note counts
+domain meta sync              # regenerate the atlas
+{% else %}domain meta add <path> [--group G] [--slug S] [--mount selective|root|none]
 domain meta remove <slug>
 domain meta status            # members, archetype, git state, note counts
 domain meta sync              # rebuild mounts and regenerate the atlas
-domain meta check             # enforce the contract (non-zero exit on errors)
+{% endif %}domain meta check             # enforce the contract (non-zero exit on errors)
 domain audit [path]           # hygiene report for this vault or a member
 domain tidy [path]            # plan (and with --apply, perform) safe fixes
 domain ingest <file>          # add a source to raw/

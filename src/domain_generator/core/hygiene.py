@@ -193,6 +193,18 @@ def expected_layout(root: Path) -> tuple[str, set[str], list[str], list[str]]:
     return "legacy", allowed, dirs, ["projects/*/"]
 
 
+def _members_dir(root: Path, archetype: str) -> set[str]:
+    """A meta domain's members folder (its notes belong to the members)."""
+    if archetype != "meta":
+        return set()
+    from domain_generator.core.meta import load_registry
+
+    try:
+        return {load_registry(root).mount_dir}
+    except Exception:
+        return set()
+
+
 def iter_own_notes(root: Path, skip_top: Optional[set[str]] = None) -> Iterator[Path]:
     """Yield the vault's own notes: no dot-dirs, nested repos, projects or mounts."""
     skip_top = {"projects", "domains", "output"} | (skip_top or set())
@@ -323,7 +335,7 @@ def audit(root: Union[Path, str]) -> AuditReport:
 
     # Notes
     notes: dict[str, Path] = {}
-    for note in iter_own_notes(root):
+    for note in iter_own_notes(root, _members_dir(root, archetype)):
         notes[note.relative_to(root).as_posix()] = note
     report.notes = len(notes)
     by_stem: dict[str, list[str]] = {}

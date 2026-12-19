@@ -45,7 +45,7 @@ src/domain_generator/
 │   ├── claude_cascade.py # CLAUDE.md cascade generation/validation
 │   ├── standards.py     # Standards cascade resolution
 │   ├── archetype.py     # Archetype schemas and registry (kb, crm, meta)
-│   ├── meta.py          # Meta domain: registry, mounts, atlas, isolation
+│   ├── meta.py          # Meta domain: registry, members mode (linked/embedded), mounts, atlas, isolation
 │   ├── hygiene.py       # Audit engine and safe tidy actions
 │   └── git_ops.py       # Git operation helpers
 ├── templates/           # Bundled templates (included as package data)

@@ -87,6 +87,19 @@ def _available_archetypes() -> list[str]:
     help="Meta archetype: member domain to register and mount (repeatable)",
 )
 @click.option(
+    "--members",
+    "members_mode",
+    type=click.Choice(["linked", "embedded"]),
+    default=None,
+    help="Meta archetype: 'linked' mounts separate vaults, one repository each "
+    "(default); 'embedded' keeps every member as a folder in this one repository",
+)
+@click.option(
+    "--members-dir",
+    default=None,
+    help="Meta archetype: folder that holds the members (default: domains)",
+)
+@click.option(
     "--no-git",
     is_flag=True,
     default=False,
@@ -106,6 +119,8 @@ def init(
     personal: bool,
     areas: tuple[str, ...],
     mounts: tuple[str, ...],
+    members_mode: Optional[str],
+    members_dir: Optional[str],
     no_git: bool,
 ) -> None:
     """Initialize a new domain.
@@ -118,6 +133,13 @@ def init(
         kb   - Knowledge Base (default): raw/, wiki/, content/, specs/, standards/
         crm  - CRM: pipeline/, contacts/, interactions/, playbooks/
         meta - Meta Domain: domains/ (mounts of other vaults), atlas/, wiki/, syntheses/
+
+    A meta domain normally links separate vaults, each its own repository.
+    For one repository that holds everything, embed the members instead:
+
+    \b
+        domain init hub --archetype meta --members embedded --members-dir clients
+        cd hub && domain meta new acme     # clients/acme/ with the standard layout
 
     Use --legacy for the old v1 format.
     """
@@ -171,9 +193,27 @@ def init(
         "license": "none",
     }
     if schema is not None and schema.name == "meta":
+        from domain_generator.core.meta import DEFAULT_MOUNT_DIR, valid_members_dir
+
+        members_dir = members_dir or DEFAULT_MOUNT_DIR
+        members_mode = members_mode or "linked"
+        reserved = (set(schema.dirs) - {DEFAULT_MOUNT_DIR}) | {"self", "programs"}
+        if not valid_members_dir(members_dir) or members_dir in reserved:
+            error(
+                f"--members-dir must be a single folder name the layout does not use: {members_dir}"
+            )
+            raise click.Abort()
+        if mounts and members_mode == "embedded":
+            error(
+                "--mount links an outside vault; with --members embedded, create members "
+                "with 'domain meta new' or copy one in with 'domain meta add --import'"
+            )
+            raise click.Abort()
         extra_context["include_personal"] = "yes" if personal else "no"
-    elif personal or areas or mounts:
-        error("--personal, --area and --mount require --archetype meta")
+        extra_context["members_mode"] = members_mode
+        extra_context["members_dir"] = members_dir
+    elif personal or areas or mounts or members_mode or members_dir:
+        error("--personal, --area, --mount, --members and --members-dir require --archetype meta")
         raise click.Abort()
 
     try:
@@ -211,6 +251,9 @@ def init(
             info(f"Organization: {organization}")
         if schema and schema.name != "kb":
             info(f"Archetype: {schema.display_name}")
+        if schema and schema.name == "meta" and members_mode == "embedded":
+            info(f"Members: embedded in {members_dir}/ (single repository)")
+            info("Create one with: domain meta new <name>")
 
     except Exception as e:
         error(f"Failed to initialize: {e}")

@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-18
+
+### Added
+
+- Single-repo meta domains. `domain init --archetype meta --members embedded`
+  keeps every member as a real folder inside the meta domain, tracked by its
+  one repository, instead of mounting separate vaults. `linked` (the previous
+  behaviour) stays the default. See "Single-repo meta domains" in
+  `docs/meta-domain.md`.
+- `domain init --members-dir NAME` names the folder that holds the members
+  (default `domains`), in either mode, e.g. `--members-dir clients`.
+- `domain meta new <name>` creates a member in place with the standard `kb` or
+  `crm` layout and no repository of its own.
+- `domain meta add <path> --import` copies an outside vault into an embedded
+  meta domain, leaving its `.git`, `.obsidian` and nested repositories behind.
+- `domain add-project --external` keeps one project as a separate, git-ignored
+  repository inside an embedded member.
+- `domain meta check` findings for embedded members: `nested-repo`,
+  `ignored-member`, `cross-member-link` and `escapes-member`.
+
+### Changed
+
+- `domains.yaml` records `members: linked | embedded`. A registry without the
+  key is read as `linked`, so existing meta domains are unaffected.
+- Inside an embedded member, `domain add-project --template` creates a plain
+  tracked folder, and cloning or linking a repository requires `--external`.
+- `domain validate` and `domain audit` follow the registry's members folder
+  name instead of assuming `domains/`.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

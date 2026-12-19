@@ -10,6 +10,8 @@
     "include_obsidian_config": "yes",
     "include_github_workflows": "no",
     "include_personal": ["no", "yes"],
+    "members_mode": ["linked", "embedded"],
+    "members_dir": "domains",
     "license": ["none", "MIT", "Apache-2.0"],
     "_schema_version": "2"
 }

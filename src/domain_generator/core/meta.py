@@ -1,11 +1,16 @@
 """Meta-domain support: a vault that aggregates other, isolated vaults.
 
-A meta domain keeps a registry of member domains (``domains.yaml``), exposes
-each one inside ``domains/<slug>/`` through git-ignored symlink mounts, and
-generates an ``atlas/`` of portal notes that link into them.
+A meta domain keeps a registry of member domains (``domains.yaml``) and
+generates an ``atlas/`` of portal notes that link into them. Members come in
+one of two modes, set once per meta domain:
 
-Links are one-way by contract: the meta domain may link into its members,
-members never link back. ``check_isolation`` enforces that contract.
+- ``linked`` (default): members are separate vaults, each its own repository,
+  exposed inside ``domains/<slug>/`` through git-ignored symlink mounts.
+- ``embedded``: members are real folders inside the meta domain, tracked by
+  its repository. Everything lives in one repo.
+
+Links are one-way by contract in both modes: the meta domain may link into
+its members, members never link back. ``check_isolation`` enforces that.
 """
 
 import hashlib
@@ -22,6 +27,9 @@ import yaml
 REGISTRY_FILE = "domains.yaml"
 DEFAULT_MOUNT_DIR = "domains"
 MOUNT_MODES = ("selective", "root", "none")
+MEMBER_MODES = ("linked", "embedded")
+# Mount value carried by every member of an embedded meta domain (never written).
+EMBEDDED = "embedded"
 
 # Top-level entries of a member domain that are never mounted or scanned.
 # Dot-entries are always skipped as well.
@@ -88,8 +96,9 @@ class MemberDomain:
             "archetype": self.archetype,
             "group": self.group,
             "description": self.description,
-            "mount": self.mount,
         }
+        if self.mount != EMBEDDED:
+            data["mount"] = self.mount
         if self.exclude:
             data["exclude"] = list(self.exclude)
         if self.allow_backlinks:
@@ -105,6 +114,12 @@ class Registry:
 
     mount_dir: str = DEFAULT_MOUNT_DIR
     domains: list[MemberDomain] = field(default_factory=list)
+    members: str = "linked"
+
+    @property
+    def embedded(self) -> bool:
+        """True when members are real folders tracked by the meta repository."""
+        return self.members == EMBEDDED
 
     def get(self, slug: str) -> Optional[MemberDomain]:
         for member in self.domains:
@@ -135,12 +150,18 @@ def load_registry(root: Union[Path, str]) -> Registry:
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     if not isinstance(data, dict):
         raise MetaError(f"{REGISTRY_FILE} must be a mapping")
+    mode = str(data.get("members") or "linked")
+    if mode not in MEMBER_MODES:
+        raise MetaError(f"{REGISTRY_FILE}: unknown members mode {mode!r}")
+    mount_dir = str(data.get("mount_dir") or DEFAULT_MOUNT_DIR)
+    if not valid_members_dir(mount_dir):
+        raise MetaError(f"{REGISTRY_FILE}: mount_dir must be a single folder name")
     members = []
     for raw in data.get("domains") or []:
         if not isinstance(raw, dict) or not raw.get("slug") or not raw.get("path"):
             raise MetaError(f"{REGISTRY_FILE}: every domain needs 'slug' and 'path'")
-        mount = str(raw.get("mount", "selective"))
-        if mount not in MOUNT_MODES:
+        mount = EMBEDDED if mode == EMBEDDED else str(raw.get("mount", "selective"))
+        if mount != EMBEDDED and mount not in MOUNT_MODES:
             raise MetaError(f"{REGISTRY_FILE}: unknown mount mode {mount!r} for {raw['slug']}")
         members.append(
             MemberDomain(
@@ -156,7 +177,30 @@ def load_registry(root: Union[Path, str]) -> Registry:
                 sealed=bool(raw.get("sealed", False)),
             )
         )
-    return Registry(mount_dir=str(data.get("mount_dir") or DEFAULT_MOUNT_DIR), domains=members)
+    return Registry(mount_dir=mount_dir, domains=members, members=mode)
+
+
+def valid_members_dir(name: str) -> bool:
+    """True when ``name`` is a plain, visible, single-level folder name."""
+    return bool(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name))
+
+
+def embedded_parent(path: Union[Path, str]) -> Optional[Path]:
+    """Root of the embedded meta domain that ``path`` is a member of, if any.
+
+    A member sits at ``<meta>/<mount_dir>/<slug>``; anything else returns None.
+    """
+    path = Path(path).resolve()
+    candidate = path.parent.parent
+    if candidate == path.parent or not (candidate / REGISTRY_FILE).is_file():
+        return None
+    try:
+        registry = load_registry(candidate)
+    except (MetaError, yaml.YAMLError, OSError):
+        return None
+    if registry.embedded and path.parent == candidate / registry.mount_dir:
+        return candidate
+    return None
 
 
 def save_registry(root: Union[Path, str], registry: Registry) -> None:
@@ -164,6 +208,7 @@ def save_registry(root: Union[Path, str], registry: Registry) -> None:
     data = {
         "version": 1,
         "mount_dir": registry.mount_dir,
+        "members": registry.members,
         "domains": [member.to_dict() for member in registry.domains],
     }
     body = yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=100)
@@ -221,12 +266,32 @@ def add_member(
 
     if not target_path.is_dir():
         raise MetaError(f"Not a directory: {target_path}")
-    if target_path == root or root in target_path.parents:
-        raise MetaError("A member domain cannot live inside the meta domain")
-    if target_path in root.parents:
-        raise MetaError("A member domain cannot contain the meta domain")
-    if mount not in MOUNT_MODES:
-        raise MetaError(f"Unknown mount mode: {mount!r} (expected one of {MOUNT_MODES})")
+    if registry.embedded:
+        members_root = root / registry.mount_dir
+        if target_path.parent != members_root:
+            raise MetaError(
+                f"Members of this meta domain live in {registry.mount_dir}/. Create one with "
+                "`domain meta new <name>`, or copy an existing vault in with "
+                "`domain meta add <path> --import`."
+            )
+        if slug and slug != target_path.name:
+            raise MetaError("An embedded member's slug is its folder name; rename the folder")
+        if slugify(target_path.name) != target_path.name:
+            raise MetaError(
+                f"Folder name {target_path.name!r} is not a valid slug "
+                f"(try {slugify(target_path.name)!r})"
+            )
+        mount = EMBEDDED
+    else:
+        if target_path == root or root in target_path.parents:
+            raise MetaError(
+                "A member domain cannot live inside a meta domain with linked members "
+                "(use `domain init --members embedded` for a single-repo meta domain)"
+            )
+        if target_path in root.parents:
+            raise MetaError("A member domain cannot contain the meta domain")
+        if mount not in MOUNT_MODES:
+            raise MetaError(f"Unknown mount mode: {mount!r} (expected one of {MOUNT_MODES})")
 
     slug = slugify(slug or target_path.name)
     if registry.get(slug):
@@ -307,6 +372,19 @@ def sync_mounts(root: Union[Path, str], registry: Registry) -> list[str]:
     mount_root.mkdir(parents=True, exist_ok=True)
     actions: list[str] = []
     known = {member.slug for member in registry.domains}
+
+    if registry.embedded:
+        # Members are real, tracked folders: there is nothing to link or prune.
+        for member in registry.domains:
+            if not member.resolve(root).is_dir():
+                actions.append(f"missing {member.slug}: {member.path} does not exist")
+        for child in sorted(mount_root.iterdir()):
+            if child.is_dir() and not child.name.startswith(".") and child.name not in known:
+                actions.append(
+                    f"unregistered folder {registry.mount_dir}/{child.name} "
+                    f"(register it with `domain meta add {registry.mount_dir}/{child.name}`)"
+                )
+        return actions
 
     for member in registry.domains:
         target = member.resolve(root)
@@ -421,11 +499,18 @@ def _portal_block(root: Path, registry: Registry, member: MemberDomain) -> str:
         "|---|---|",
         f"| Archetype | `{member.archetype}` |",
         f"| Group | {member.group or '-'} |",
-        f"| Location | `{member.path}` |",
-        f"| Mount | `{mount_prefix}/` ({member.mount}) |" if mounted else "| Mount | not mounted |",
-        f"| Open in its own vault | [{target.name}]({obsidian_uri(target.name)}) |",
-        "",
     ]
+    if registry.embedded:
+        lines += [f"| Folder | `{mount_prefix}/` (in this repository) |", ""]
+    else:
+        lines += [
+            f"| Location | `{member.path}` |",
+            f"| Mount | `{mount_prefix}/` ({member.mount}) |"
+            if mounted
+            else "| Mount | not mounted |",
+            f"| Open in its own vault | [{target.name}]({obsidian_uri(target.name)}) |",
+            "",
+        ]
     if member.sealed:
         lines += [
             "> [!warning] Sealed domain",
@@ -562,7 +647,8 @@ def retire_portal(root: Union[Path, str], slug: str, note: str = "") -> bool:
         ATLAS_BEGIN,
         "",
         "> [!warning] No longer a member domain",
-        f"> Removed from `domains.yaml` on {date.today().isoformat()}; it is not mounted here.",
+        f"> Removed from `domains.yaml` on {date.today().isoformat()}; "
+        "it is no longer part of this vault's atlas.",
     ]
     if note:
         lines.append(f"> {note}")
@@ -611,12 +697,136 @@ def _digest(path: Path) -> str:
     return hashlib.md5(path.read_bytes(), usedforsecurity=False).hexdigest()
 
 
+def find_nested_repos(target: Union[Path, str]) -> list[Path]:
+    """Directories below ``target`` that are git repositories of their own."""
+    target = Path(target)
+    found: list[Path] = []
+    for dirpath, dirnames, filenames in os.walk(target):
+        here = Path(dirpath)
+        if ".git" in dirnames or ".git" in filenames:
+            found.append(here)
+            dirnames[:] = []
+            continue
+        dirnames[:] = sorted(d for d in dirnames if d not in _WALK_SKIP)
+    return found
+
+
+def embedded_candidates(root: Union[Path, str], registry: Registry) -> list[str]:
+    """Paths (relative, POSIX) whose git-ignore state matters to an embedded check.
+
+    Member folders must not be ignored; nested repositories must be.
+    """
+    root = Path(root).resolve()
+    paths: list[str] = []
+    for member in registry.domains:
+        target = member.resolve(root)
+        if not target.is_dir():
+            continue
+        paths.append(target.relative_to(root).as_posix())
+        paths += [repo.relative_to(root).as_posix() for repo in find_nested_repos(target)]
+    return paths
+
+
+def import_member(
+    root: Union[Path, str], registry: Registry, source: Union[Path, str], slug: Optional[str] = None
+) -> tuple[Path, list[str]]:
+    """Copy an external vault into an embedded meta domain's members folder.
+
+    The source's own ``.git`` and ``.obsidian`` are left behind, and so is any
+    nested repository (it cannot be tracked by the meta repository).
+
+    Returns:
+        The new member folder and the nested repositories that were skipped.
+    """
+    import shutil
+
+    root = Path(root).resolve()
+    source = Path(source).expanduser().resolve()
+    if not registry.embedded:
+        raise MetaError("--import needs a meta domain with embedded members")
+    if not source.is_dir():
+        raise MetaError(f"Not a directory: {source}")
+    if source == root or root in source.parents or source in root.parents:
+        raise MetaError("--import copies a vault from outside this meta domain")
+    name = slugify(slug or source.name)
+    destination = root / registry.mount_dir / name
+    if destination.exists():
+        raise MetaError(f"{registry.mount_dir}/{name} already exists")
+
+    skipped: list[str] = []
+
+    def ignore(directory: str, names: list[str]) -> set[str]:
+        here = Path(directory)
+        drop = {n for n in names if n in _WALK_SKIP}
+        if here == source:
+            drop |= {n for n in names if n in (".git", ".obsidian")}
+        for n in names:
+            child = here / n
+            if n not in drop and child.is_dir() and (child / ".git").exists():
+                drop.add(n)
+                skipped.append(child.relative_to(source).as_posix())
+        return drop
+
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(source, destination, symlinks=True, ignore=ignore)
+    return destination, sorted(skipped)
+
+
+def prepare_embedded_member(member_root: Union[Path, str]) -> None:
+    """Adapt a freshly scaffolded vault to life inside an embedded meta domain.
+
+    The meta domain is the one Obsidian vault and the one repository, so the
+    member loses its own ``.obsidian`` and stops ignoring its ``projects/``.
+    """
+    import shutil
+
+    member_root = Path(member_root)
+    shutil.rmtree(member_root / ".obsidian", ignore_errors=True)
+    gitignore = member_root / ".gitignore"
+    if not gitignore.is_file():
+        return
+    drop = {"projects/*/", "!projects/.gitkeep", "!projects/CLAUDE.md"}
+    kept = [
+        line
+        for line in gitignore.read_text(encoding="utf-8").splitlines()
+        if line.strip() not in drop and not line.startswith("# Project directories")
+    ]
+    gitignore.write_text("\n".join(kept).lstrip("\n") + "\n", encoding="utf-8")
+
+
+def _embedded_escapes(
+    text: str, note: Path, target: Path, root: Path, registry: Registry, hub_only: set[str]
+) -> Iterator[tuple[int, str, str]]:
+    """Yield (line, code, link) for links in a member note that leave the member."""
+    prefix = registry.mount_dir + "/"
+    own = f"{prefix}{target.name}/"
+    for number, line in enumerate(text.splitlines(), start=1):
+        links = [m.group(1).strip() for m in _LINK_RE.finditer(line)]
+        links += [m.group(1) for m in _MD_LINK_RE.finditer(line) if "://" not in m.group(1)]
+        for link in links:
+            link = link.split("#", 1)[0]
+            if not link or re.search(r"[<>{}*]", link):
+                continue
+            if link.startswith(prefix):
+                if not (link + "/").startswith(own):
+                    yield number, "cross-member-link", link
+                continue
+            if link.startswith("../") or "/../" in link:
+                resolved = Path(os.path.normpath(note.parent / link))
+                if resolved != target and target not in resolved.parents:
+                    yield number, "escapes-member", link
+                continue
+            if link.split("/", 1)[0] in hub_only and "/" in link:
+                yield number, "backlink", link
+
+
 def check_isolation(
     root: Union[Path, str],
     registry: Registry,
     *,
     meta_name: str = "",
     tracked_files: Optional[list[str]] = None,
+    ignored_paths: Optional[set[str]] = None,
 ) -> list[Finding]:
     """Verify the meta domain's one-way contract.
 
@@ -630,12 +840,27 @@ def check_isolation(
         registry: Loaded registry.
         meta_name: Display name of the meta vault (for obsidian:// matching).
         tracked_files: Output of ``git ls-files`` for the meta repo, if any.
+        ignored_paths: Embedded mode only. Which of ``embedded_candidates`` the
+            meta repository ignores; None when it is not a git repository.
+
+    With embedded members the repository rules invert: member folders must be
+    trackable, a member must not contain a repository of its own (unless the
+    meta repository ignores it), and the one-way contract is checked by path,
+    so a member note may not link to the hub or to another member.
     """
     root = Path(root).resolve()
     findings: list[Finding] = []
     patterns = backlink_patterns(root, meta_name)
     mount_prefix = registry.mount_dir + "/"
     member_hashes: dict[str, str] = {}
+    embedded = registry.embedded
+    hub_only: set[str] = set()
+    if embedded:
+        hub_only = {
+            entry.name
+            for entry in root.iterdir()
+            if entry.is_dir() and not entry.name.startswith(".")
+        } - {registry.mount_dir, "projects", "output"}
 
     for member in registry.domains:
         target = member.resolve(root)
@@ -646,7 +871,33 @@ def check_isolation(
             continue
 
         mount = root / registry.mount_dir / member.slug
-        if member.mount == "none":
+        if embedded:
+            relative_member = target.relative_to(root).as_posix()
+            if ignored_paths is not None and relative_member in ignored_paths:
+                findings.append(
+                    Finding(
+                        "error",
+                        "ignored-member",
+                        member.slug,
+                        relative_member,
+                        "Member folder is git-ignored; embedded members are tracked here",
+                    )
+                )
+            for repo in find_nested_repos(target):
+                where = repo.relative_to(root).as_posix()
+                if ignored_paths is not None and where in ignored_paths:
+                    continue
+                findings.append(
+                    Finding(
+                        "error",
+                        "nested-repo",
+                        member.slug,
+                        where,
+                        "Repository inside an embedded member; remove its .git to track it "
+                        "here, or git-ignore it (`domain add-project --external`)",
+                    )
+                )
+        elif member.mount == "none":
             if mount.exists() or mount.is_symlink():
                 findings.append(
                     Finding(
@@ -695,6 +946,20 @@ def check_isolation(
             if any(rx.fullmatch(relative) for rx in allowed):
                 continue
             text = data.decode("utf-8", errors="replace")
+            if embedded:
+                member_only = hub_only - {e.name for e in target.iterdir() if e.is_dir()}
+                for number, code, link in _embedded_escapes(
+                    text, note, target, root, registry, member_only
+                ):
+                    findings.append(
+                        Finding(
+                            "error",
+                            code,
+                            member.slug,
+                            f"{relative}:{number}",
+                            f"Member note links outside its own folder: {link}",
+                        )
+                    )
             for number, line in enumerate(text.splitlines(), start=1):
                 if any(pattern.search(line) for pattern in patterns):
                     findings.append(
@@ -707,7 +972,7 @@ def check_isolation(
                         )
                     )
 
-    for tracked in tracked_files or []:
+    for tracked in [] if embedded else tracked_files or []:
         if tracked.startswith(mount_prefix) and tracked != mount_prefix + "README.md":
             findings.append(
                 Finding(
