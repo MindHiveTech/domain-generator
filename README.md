@@ -158,7 +158,7 @@ This repairs missing domain structure even when `domain.yaml` already exists, wi
 | `domain sync` | Fetch, pull, or push across all projects |
 | `domain status` | Show domain overview and project health |
 | `domain validate` | Check structure and configuration |
-| `domain meta ...` | Mount and manage member domains of a meta domain |
+| `domain meta ...` | Manage the member domains of a meta domain (linked vaults or one repo) |
 | `domain audit` | Report layout drift, duplicates, broken links, git hygiene |
 | `domain tidy` | Apply the hygiene fixes that are safe to automate |
 
@@ -175,6 +175,16 @@ domain init hub --archetype meta
 cd hub
 domain meta add ../product-vault --group product
 domain meta check        # members never link back; nothing is copied or tracked
+```
+
+To keep everything in **one repository** instead, embed the members. Each one
+is a folder with the standard vault layout, tracked by the meta domain's repo:
+
+```bash
+domain init hub --archetype meta --members embedded --members-dir clients
+cd hub
+domain meta new acme     # clients/acme/ with raw/, wiki/, content/, specs/, ...
+domain meta check        # no nested repos; members never link to each other
 ```
 
 See [docs/meta-domain.md](docs/meta-domain.md) and, for keeping any vault in

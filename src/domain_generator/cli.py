@@ -47,6 +47,7 @@ def cli(ctx: click.Context, verbose: bool) -> None:
         domain standards show              # Show standards files
         domain init hub --archetype meta   # Create a meta domain
         domain meta add ../other-vault     # Mount a member domain
+        domain meta new acme               # Create a member in a single-repo meta domain
         domain audit                       # Hygiene report
     """
     if ctx.invoked_subcommand is None:

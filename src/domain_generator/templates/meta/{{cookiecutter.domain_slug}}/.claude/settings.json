@@ -1,9 +1,11 @@
 {
   "permissions": {
     "deny": [
-      "Edit(/domains/**)",
-      "Write(/domains/**)",
-      "NotebookEdit(/domains/**)"
+{%- if cookiecutter.members_mode != "embedded" %}
+      "Edit(/{{ cookiecutter.members_dir }}/**)",
+      "Write(/{{ cookiecutter.members_dir }}/**)",
+      "NotebookEdit(/{{ cookiecutter.members_dir }}/**)"
+{% endif %}
     ]
   }
 }

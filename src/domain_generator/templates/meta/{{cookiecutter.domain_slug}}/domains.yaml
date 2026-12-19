@@ -2,5 +2,6 @@
 # Links are one-way: this vault may link into a member, never the reverse.
 # After editing by hand, run `domain meta sync`.
 version: 1
-mount_dir: domains
+mount_dir: {{ cookiecutter.members_dir }}
+members: {{ cookiecutter.members_mode }}
 domains: []

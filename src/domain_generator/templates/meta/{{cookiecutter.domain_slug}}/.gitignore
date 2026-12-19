@@ -1,8 +1,9 @@
-# Member domains are mounted as symlinks and never tracked here.
-# (A symlink is a file to git, so "domains/*/" would not ignore it.)
-domains/*
-!domains/README.md
-
+{% if cookiecutter.members_mode == "embedded" %}# Member domains in {{ cookiecutter.members_dir }}/ are real folders, tracked by this repository.
+{% else %}# Member domains are mounted as symlinks and never tracked here.
+# (A symlink is a file to git, so "{{ cookiecutter.members_dir }}/*/" would not ignore it.)
+{{ cookiecutter.members_dir }}/*
+!{{ cookiecutter.members_dir }}/README.md
+{% endif %}
 # Project directories (independent git repos)
 projects/*/
 !projects/.gitkeep

@@ -1,6 +1,6 @@
 """Vault archetype system — schemas, registry, and built-in archetypes."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Union
 
@@ -369,6 +369,11 @@ def load_archetype_for_vault(vault_path: Union[Path, str]) -> ArchetypeSchema:
     Reads the `archetype` field from domain.yaml. Defaults to "kb"
     if the field is absent or the file cannot be read.
 
+    The schema is adjusted to the vault's place in a meta domain: a meta
+    domain's members folder follows its registry (name and whether it is
+    git-ignored), and a member embedded in a meta domain does not ignore its
+    `projects/`, because the meta repository tracks them.
+
     Args:
         vault_path: Path to the vault root directory.
 
@@ -382,9 +387,34 @@ def load_archetype_for_vault(vault_path: Union[Path, str]) -> ArchetypeSchema:
         with open(config_path) as f:
             data = yaml.safe_load(f)
         archetype_name = data.get("archetype", "kb") if data and isinstance(data, dict) else "kb"
-        return get_archetype(archetype_name)
+        schema = get_archetype(archetype_name)
     except Exception:
         return get_default_archetype()
+    try:
+        return _schema_in_context(schema, Path(vault_path))
+    except Exception:
+        return schema
+
+
+def _schema_in_context(schema: ArchetypeSchema, vault_path: Path) -> ArchetypeSchema:
+    """Adjust a schema for a meta domain's registry or an embedded member."""
+    from domain_generator.core.meta import DEFAULT_MOUNT_DIR, embedded_parent, load_registry
+
+    if schema.name == "meta":
+        registry = load_registry(vault_path)
+        if registry.mount_dir == DEFAULT_MOUNT_DIR and not registry.embedded:
+            return schema
+        dirs = tuple(registry.mount_dir if d == DEFAULT_MOUNT_DIR else d for d in schema.dirs)
+        patterns = tuple(
+            f"{registry.mount_dir}/*" if p == f"{DEFAULT_MOUNT_DIR}/*" else p
+            for p in schema.gitignore_patterns
+            if not (registry.embedded and p == f"{DEFAULT_MOUNT_DIR}/*")
+        )
+        return replace(schema, dirs=dirs, gitignore_patterns=patterns)
+    if embedded_parent(vault_path) is not None:
+        patterns = tuple(p for p in schema.gitignore_patterns if p != "projects/*/")
+        return replace(schema, gitignore_patterns=patterns)
+    return schema
 
 
 # Auto-register built-in archetypes

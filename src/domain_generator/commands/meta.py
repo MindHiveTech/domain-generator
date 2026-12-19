@@ -1,6 +1,7 @@
 """domain meta command group - manage a meta domain's member domains."""
 
 import sys
+from datetime import date
 from pathlib import Path
 
 import click
@@ -15,11 +16,15 @@ from domain_generator.core.meta import (
     add_member,
     build_atlas,
     check_isolation,
+    embedded_candidates,
+    import_member,
     load_registry,
     note_counts,
+    prepare_embedded_member,
     refresh_member,
     retire_portal,
     save_registry,
+    slugify,
     sync_mounts,
 )
 from domain_generator.core.vault_config import load_vault_config
@@ -57,9 +62,92 @@ def _sync(root: Path, registry: Registry) -> None:
 def meta() -> None:
     """Manage the member domains of a meta domain.
 
-    A meta domain mounts other, isolated domains under domains/ and links
-    into them one-way. Members never link back.
+    A meta domain links into its members one-way; members never link back.
+    With linked members (the default) each member is a separate vault and
+    repository, mounted under domains/. With embedded members
+    (domain init --members embedded) each member is a folder in this one
+    repository, created with 'domain meta new'.
     """
+
+
+@meta.command("new")
+@click.argument("name")
+@click.option(
+    "--archetype",
+    type=click.Choice(["kb", "crm"]),
+    default="kb",
+    show_default=True,
+    help="Layout of the new member",
+)
+@click.option("--group", default="", help="Context area or business this domain belongs to")
+@click.option("--description", default="", help="Member description")
+@click.option(
+    "--sealed",
+    is_flag=True,
+    help="Link-only member: its content must never be restated or copied elsewhere",
+)
+def meta_new(name: str, archetype: str, group: str, description: str, sealed: bool) -> None:
+    """Create a member inside this meta domain (embedded members only).
+
+    The member gets the standard vault layout and its own domain.yaml in
+    <members-dir>/<name>/. It is tracked by this repository: no repository
+    of its own is created.
+    """
+    from cookiecutter.main import cookiecutter as run_cookiecutter
+
+    from domain_generator.commands.init import _fix_dates
+    from domain_generator.core.archetype import get_archetype
+    from domain_generator.templates import get_template_path
+
+    root = _meta_root()
+    registry = _load(root)
+    if not registry.embedded:
+        error(
+            "This meta domain links separate vaults. Create the vault with 'domain init', "
+            "then register it with 'domain meta add <path>'."
+        )
+        raise click.Abort()
+    slug = slugify(name)
+    members_root = root / registry.mount_dir
+    if (members_root / slug).exists() or registry.get(slug):
+        error(f"{registry.mount_dir}/{slug} already exists")
+        raise click.Abort()
+
+    config = load_vault_config(root / "domain.yaml")
+    schema = get_archetype(archetype)
+    members_root.mkdir(parents=True, exist_ok=True)
+    try:
+        result = Path(
+            run_cookiecutter(
+                str(get_template_path(archetype)),
+                no_input=True,
+                extra_context={
+                    "domain_name": name,
+                    "domain_slug": slug,
+                    "description": description or f"A {schema.display_name.lower()} vault",
+                    "author_name": config.author.name if config else "",
+                    "author_email": config.author.email if config else "",
+                    "organization": config.organization if config else "",
+                    "github_org": "",
+                    "github_repo": slug,
+                    "include_obsidian_config": "yes",
+                    "include_github_workflows": "no",
+                    "license": "none",
+                },
+                output_dir=str(members_root),
+            )
+        )
+        _fix_dates(result, date.today().isoformat())
+        prepare_embedded_member(result)
+        member = add_member(root, registry, result, group=group)
+        member.sealed = sealed
+        save_registry(root, registry)
+        _sync(root, registry)
+    except MetaError as exc:
+        error(str(exc))
+        raise click.Abort()
+    success(f"Created {member.path} ({member.archetype})")
+    info(f"Work on it from inside: cd {member.path}")
 
 
 @meta.command("add")
@@ -80,13 +168,36 @@ def meta() -> None:
     is_flag=True,
     help="Link-only member: its content must never be restated or copied here",
 )
+@click.option(
+    "--import",
+    "do_import",
+    is_flag=True,
+    help="Embedded members: copy an outside vault into the members folder "
+    "(without its .git or nested repositories) and register the copy",
+)
 def meta_add(
-    path: str, slug: str | None, group: str, mount: str, exclude: tuple[str, ...], sealed: bool
+    path: str,
+    slug: str | None,
+    group: str,
+    mount: str,
+    exclude: tuple[str, ...],
+    sealed: bool,
+    do_import: bool,
 ) -> None:
-    """Register a directory as a member domain and mount it."""
+    """Register a directory as a member domain and mount it.
+
+    With embedded members, PATH is a folder already in the members folder,
+    or an outside vault to copy in with --import. The original is not touched.
+    """
     root = _meta_root()
     registry = _load(root)
     try:
+        if do_import:
+            copied, skipped = import_member(root, registry, path, slug=slug)
+            prepare_embedded_member(copied)
+            for repo in skipped:
+                warning(f"Not copied (a repository of its own): {repo}")
+            path, slug = str(copied), None
         member = add_member(
             root, registry, path, slug=slug, group=group, mount=mount, exclude=list(exclude)
         )
@@ -122,6 +233,8 @@ def meta_remove(slug: str, note: str) -> None:
         raise click.Abort()
     retire_portal(root, slug, note)
     success(f"Removed {slug}; atlas/{slug}.md was kept and marked as retired")
+    if registry.embedded and (root / registry.mount_dir / slug).is_dir():
+        info(f"{registry.mount_dir}/{slug}/ was left in place; delete or move it yourself")
 
 
 @meta.command("sync")
@@ -169,7 +282,7 @@ def meta_status() -> None:
             table.add_row(member.group, member.slug, member.archetype, "-", "-", "-", "MISSING")
             continue
         notes = sum(note_counts(member, target).values())
-        branch, state = "-", "not a git repo"
+        branch, state = "-", "in this repository" if registry.embedded else "not a git repo"
         if (target / ".git").exists() and is_git_repo(target):
             status = git_status(target)
             branch = str(status.get("branch", "-"))
@@ -207,11 +320,21 @@ def meta_check(strict: bool) -> None:
     config = load_vault_config(root / "domain.yaml")
 
     tracked: list[str] = []
+    ignored: set[str] | None = None
     if (root / ".git").exists() and is_git_repo(root):
         tracked = git_lines(root, "ls-files", "--", registry.mount_dir)
+        if registry.embedded:
+            candidates = embedded_candidates(root, registry)
+            ignored = set()
+            if candidates:
+                ignored = set(git_lines(root, "check-ignore", "--", *candidates))
 
     findings = check_isolation(
-        root, registry, meta_name=config.name if config else "", tracked_files=tracked
+        root,
+        registry,
+        meta_name=config.name if config else "",
+        tracked_files=tracked,
+        ignored_paths=ignored,
     )
     if not findings:
         success(f"Isolation holds across {len(registry.domains)} domain(s)")
